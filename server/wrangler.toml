@@ -1,0 +1,10 @@
+name = "form-coach"
+main = "worker.js"
+compatibility_date = "2026-10-01"
+
+[vars]
+DAILY_LIMIT = "40"
+
+[[kv_namespaces]]
+binding = "LIMITS"
+id = "PASTE_THE_ID_FROM_STEP_3"

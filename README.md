@@ -1,0 +1,67 @@
+# Form Coach
+
+An iPhone app that measures exercise form from one video, plans workouts and tracks progress. It runs on the phone: no account and no video upload. An optional online coach is off unless you set it up (see `server/README.md`).
+
+## Install
+
+You need a Mac with Xcode, an iPhone and a cable.
+
+1. Open Terminal, type `bash ` (with the space), drag `install.sh` into the window and press Return.
+2. The first run stops for a one-time signing step in Xcode and tells you what to click. Then run it again.
+3. On the iPhone, turn on Settings > Privacy & Security > Developer Mode if asked, and trust the developer when prompted.
+
+With a free Apple account, the app stops opening after 7 days. Run `install.sh` again to renew it. Data is kept as long as you install over the existing app and do not delete it.
+
+## What it checks
+
+| Exercise | Best single angle | Checks | Not checked |
+|---|---|---|---|
+| Plank | Side | Time held, hips sagging (and when it began), hips high, shoulder position | Lower-back arching |
+| Pull-up | Front or back diagonal | Height, straight arms at the bottom, swing, lowering speed | Shoulder blades |
+| Captain's chair leg raise | Front diagonal | Leg height, full lowering, lowering speed | Lower back on the pad |
+| Bicep curl | Side | Body swing, elbow drift, curl height, straight arms, lowering speed | Wrists |
+| Push-up, deadlift, overhead combo | Side | Push-up sag and depth, weights close, standing tall, weights fully overhead, leaning back | **Back rounding** |
+| Push-up | Side | Depth, sagging, high hips, lowering speed | Elbow flare |
+| Squat | Front diagonal | Depth, knee tracking, torso lean, lowering speed | Heel lift, back rounding |
+| Reverse lunge | Side | Depth, torso lean, lowering speed (knee tracking needs the front) | Balance |
+| Glute bridge | Side | Hip height, pause at the top | Back arching |
+| Dumbbell Romanian deadlift | Side | Hinge depth, knee bend, lowering speed | **Back rounding** |
+
+Running, yoga and Pilates can be planned and logged, not checked. Machines are in workouts but not checked.
+
+## What has and has not been tested
+
+Tested: the measurement math, rep counting, planner, coach replies, backup format and every screen, using computer-made movement data. Text contrast is checked in both light and dark mode.
+
+**Not tested: the Swift code has not been compiled, and nothing has been measured on a real person or a real iPhone.** The thresholds are starting values and need tuning on real clips, ideally with a trainer. Treat feedback as experimental until then.
+
+## Features
+
+- Guided workout with rest and plank timers, spoken cues, goals, personal bests and history
+- Pull-up plan: hang, lower slowly, pull with help, full pull-ups. Moves up after two good workouts (`src/coach/pullups.ts`)
+- Her own workouts, which don't move the app's plan along
+- Weekly recap, Monday to Sunday
+- Reminders scheduled on the phone, with no push service
+- Optional online coach. Safety messages are always answered on the phone and never sent
+
+## Change things
+
+- Thresholds, cues and filming tips: `src/engine/forms.ts`
+- Exercises: `src/coach/library.ts`
+- Workout rules: `src/coach/planner.ts`
+- Coach replies: `src/coach/chat.ts`
+- Check everything: `npm run check`
+
+## How the exercises are taught
+
+Every exercise has a lesson: a moving figure, numbered steps, breathing, where to feel it and common mistakes. The figure is built on a rig in `src/ui/figure.ts` that keeps bone lengths fixed. `tests/technique.test.ts` measures the joints in the drawn frames against rules such as "both knees near 90 degrees in a lunge" and "weights stay against the legs in a deadlift".
+
+Technique was checked against:
+- NASM exercise library: pull-up, plank, push-up, goblet squat, dumbbell Romanian deadlift
+- ACE exercise library: pull-ups, standing dumbbell curl
+- NSCA, "The Undervalued Lunge" (Personal Training Quarterly 4.4)
+- Cleveland Clinic: lunges and glute bridges
+- Sweat and Tom's Guide write-ups of the man maker, for the combo
+- O2 Fitness and Motra guides for the captain's chair raise (general fitness sites, not a certifying body)
+
+The remaining exercises follow common coaching practice and have not been checked against a named source. No trainer has reviewed the app.

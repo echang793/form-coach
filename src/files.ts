@@ -1,0 +1,29 @@
+import * as DocumentPicker from 'expo-document-picker';
+import { Directory, File, Paths } from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
+import { Platform } from 'react-native';
+
+const web = Platform.OS === 'web';
+export const stillUri = (name: string) => new File(Paths.document, 'stills', name).uri;
+
+/** Failure here only leaves a temporary file behind, so it must not break the flow. */
+export function removeFile(uri: string) {
+  if (web) return;
+  try { const f = new File(uri); if (f.exists) f.delete(); } catch (e) { console.warn('Could not remove file', e); }
+}
+export function removeAllStills() {
+  if (web) return;
+  const d = new Directory(Paths.document, 'stills');
+  if (d.exists) d.delete();
+}
+export async function exportBackup(text: string) {
+  const f = new File(Paths.cache, `form-coach-backup-${new Date().toISOString().slice(0, 10)}.json`);
+  if (f.exists) f.delete();
+  f.create();
+  await f.write(text);
+  await Sharing.shareAsync(f.uri, { mimeType: 'application/json', UTI: 'public.json' });
+}
+export async function pickBackup(): Promise<string | null> {
+  const r = await DocumentPicker.getDocumentAsync({ type: 'application/json', copyToCacheDirectory: true });
+  return r.canceled ? null : new File(r.assets[0].uri).text();
+}

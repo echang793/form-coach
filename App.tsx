@@ -1,0 +1,72 @@
+import { Roboto_400Regular } from '@expo-google-fonts/roboto/400Regular';
+import { Roboto_600SemiBold } from '@expo-google-fonts/roboto/600SemiBold';
+import { Roboto_700Bold } from '@expo-google-fonts/roboto/700Bold';
+import { Roboto_900Black } from '@expo-google-fonts/roboto/900Black';
+import { useFonts } from 'expo-font';
+import { StatusBar } from 'expo-status-bar';
+import { ComponentRef, useEffect, useRef, useState } from 'react';
+import { Alert, KeyboardAvoidingView, Pressable, ScrollView, Text, useColorScheme, View } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { FormId } from './src/engine/types';
+import { Check } from './src/screens/Check';
+import { Coach, Composer } from './src/screens/Coach';
+import { Onboarding, Profile } from './src/screens/Profile';
+import { Progress } from './src/screens/Progress';
+import { Today } from './src/screens/Today';
+import { load, setErrorHandler, useStore } from './src/store';
+import { Btn, C, FONT, Icon, onToTop, T } from './src/ui/kit';
+import { setMode } from './src/ui/theme';
+
+const TABS = { today: 'Today', check: 'Form', progress: 'Progress', coach: 'Coach', profile: 'Profile' } as const;
+type Tab = keyof typeof TABS;
+
+export default function App() {
+  const s = useStore(); const phone = useColorScheme();
+  const mode = s.theme === 'auto' ? (phone === 'dark' ? 'dark' : 'light') : s.theme;
+  setMode(mode); // before anything below reads a color
+  const [fonts, fontError] = useFonts({ Roboto_400Regular, Roboto_600SemiBold, Roboto_700Bold, Roboto_900Black });
+  const [ready, setReady] = useState<'loading' | 'yes' | 'failed'>('loading');
+  const [tab, setTab] = useState<Tab>('today');
+  const [form, setForm] = useState<FormId | null>(null);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const open = () => { setReady('loading'); load().then((m) => { if (m) Alert.alert('Starting fresh', m); setReady('yes'); }, () => setReady('failed')); };
+  useEffect(() => { onToTop(() => scroll.current?.scrollTo({ y: 0, animated: false })); setErrorHandler((m) => Alert.alert('Not saved', m)); open(); }, []);
+  const picked = form ?? s.profile?.mains[0] ?? 'squat';
+  const active = !!s.draft || !!s.finished; const onboarded = !!s.profile; const chatLength = s.chat.length;
+  useEffect(() => { if (tab !== 'coach') scroll.current?.scrollTo({ y: 0, animated: false }); }, [tab, active, onboarded]);
+  useEffect(() => { if (tab === 'coach') { const id = setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 60); return () => clearTimeout(id); } }, [tab, chatLength]);
+
+  const go = ready === 'yes' && (fonts || !!fontError);
+  // Each moment of a workout has its own color: green for working, purple for resting, yellow for done.
+  const ground = !go ? C.bg : !s.profile ? C.bg : tab !== 'today' ? C.bg : s.draft ? (s.draft.restUntil !== undefined ? C.lilac : C.mint) : s.finished ? C.butter : C.bg;
+  return (
+    <SafeAreaProvider>
+      <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
+      <SafeAreaView style={{ flex: 1, backgroundColor: ground }} edges={['top']}>
+        <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+          <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingBottom: 44, width: '100%', maxWidth: 520, alignSelf: 'center' }}>
+            {ready === 'failed' ? <View style={{ gap: 16 }}><T s="title">Your data didn't open</T><T>Nothing was deleted. Try again, or restart the app.</T><Btn label="Try again" onPress={open} /></View>
+              : !go ? null
+              : !s.profile ? <Onboarding />
+              : tab === 'today' ? <Today check={(f) => { setForm(f); setTab('check'); }} mode={mode} />
+              : tab === 'check' ? <Check key={picked} form={picked} setForm={setForm} />
+              : tab === 'progress' ? <Progress goCheck={() => setTab('check')} />
+              : tab === 'coach' ? <Coach go={setTab} />
+              : <Profile />}
+          </ScrollView>
+          {go && s.profile && tab === 'coach' && <Composer />}
+        </KeyboardAvoidingView>
+        {go && s.profile && <SafeAreaView edges={['bottom']} style={{ backgroundColor: C.card, borderTopLeftRadius: 28, borderTopRightRadius: 28 }}>
+          <View accessibilityRole="tablist" style={{ flexDirection: 'row', paddingHorizontal: 8, paddingTop: 8, paddingBottom: 6 }}>
+            {(Object.keys(TABS) as Tab[]).map((t) => (
+              <Pressable key={t} accessibilityRole="tab" accessibilityState={{ selected: tab === t }} aria-selected={tab === t} onPress={() => setTab(t)} style={{ flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center', gap: 3 }}>
+                <View style={{ width: 56, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: tab === t ? C.sky : 'transparent' }}><Icon name={t} color={tab === t ? C.ink : C.soft} w={2} /></View>
+                <Text style={{ fontSize: 13, fontFamily: tab === t ? FONT.bold : FONT.body, color: tab === t ? C.ink : C.soft }} numberOfLines={1}>{TABS[t]}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </SafeAreaView>}
+      </SafeAreaView>
+    </SafeAreaProvider>
+  );
+}
