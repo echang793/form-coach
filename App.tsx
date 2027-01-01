@@ -34,7 +34,7 @@ export default function App() {
   const lang = s.lang ?? phoneLang();
   setLang(lang); // before anything below reads a word
   useEffect(() => { if (Platform.OS === 'web') {
-    document.documentElement.lang = lang === 'zh' ? 'zh-Hans' : 'en'; document.title = tr('Rep & Bowl');
+    document.documentElement.lang = lang === 'zh' ? 'zh-Hans' : 'en'; document.title = tr('Good Habits');
     // The name under the Home Screen icon follows the language chosen before adding it.
     document.querySelector('meta[name="apple-mobile-web-app-title"]')?.setAttribute('content', document.title);
     document.querySelector('link[rel="manifest"]')?.setAttribute('href', lang === 'zh' ? 'manifest.zh.webmanifest' : 'manifest.webmanifest');
@@ -63,7 +63,7 @@ export default function App() {
       <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
       <SafeAreaView style={{ flex: 1, backgroundColor: ground }} edges={training ? ['top', 'bottom'] : ['top']}>
         <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
-          {go && !training && <View style={{ width: '100%', maxWidth: 520, alignSelf: 'center', paddingHorizontal: 20, paddingTop: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><T b>Rep & Bowl</T><LangToggle ground={ground === C.bg ? C.wash : C.card} /></View>}
+          {go && !training && <View style={{ width: '100%', maxWidth: 520, alignSelf: 'center', paddingHorizontal: 20, paddingTop: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><T b>Good Habits</T><LangToggle ground={ground === C.bg ? C.wash : C.card} /></View>}
           <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingTop: 12, paddingBottom: 44, width: '100%', maxWidth: 520, alignSelf: 'center' }}>
             {ready === 'failed' ? <View style={{ gap: 16 }}><T s="title">Your data didn't open</T><T>Nothing was deleted. Try again, or restart the app.</T><Btn label="Try again" onPress={open} /></View>
               : !go ? null

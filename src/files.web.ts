@@ -39,7 +39,7 @@ export async function writePictures(all: Record<string, string>) {
   await new Promise<void>((ok, no) => { const tx = d.transaction('stills', 'readwrite'); const s = tx.objectStore('stills'); s.clear(); blobs.forEach(([n, b]) => s.put(b, n)); tx.oncomplete = () => ok(); tx.onerror = () => no(tx.error); tx.onabort = () => no(tx.error); });
   urls.forEach((u) => URL.revokeObjectURL(u)); urls.clear(); blobs.forEach(([n, b]) => urls.set(n, URL.createObjectURL(b)));
 }
-export const exportBackup = (text: string) => shareFile(new File([text], `rep-and-bowl-backup-${new Date().toISOString().slice(0, 10)}.json`, { type: 'application/json' }));
+export const exportBackup = (text: string) => shareFile(new File([text], `good-habits-backup-${new Date().toISOString().slice(0, 10)}.json`, { type: 'application/json' }));
 export const shareText = (name: string, text: string) => shareFile(new File([text], name, { type: 'text/plain' }));
 /** False when she closed the share sheet without choosing a place. The phone only allows sharing straight after a tap, so nothing may be awaited first. */
 export async function shareFile(file: File): Promise<boolean> {

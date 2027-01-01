@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "Rep & Bowl",
-    "slug": "rep-and-bowl",
+    "name": "Good Habits",
+    "slug": "good-habits",
     "version": "0.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -30,14 +30,14 @@
         {
           "photosPermission": "Choose a workout video for a form check. The video stays on your phone.",
           "cameraPermission": "Record a workout video for a form check. The video stays on your phone.",
-          "microphonePermission": "iPhone video recording includes sound. Rep & Bowl does not use the sound."
+          "microphonePermission": "iPhone video recording includes sound. Good Habits does not use the sound."
         }
       ]
     ],
     "web": {
       "bundler": "metro",
       "output": "single",
-      "name": "Rep & Bowl"
+      "name": "Good Habits"
     }
   }
 }

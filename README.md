@@ -1,4 +1,4 @@
-# Rep & Bowl
+# Good Habits
 
 An iPhone app that measures exercise form from one video, plans workouts and tracks progress. It runs on the phone: no account and no video upload. An optional online coach is off unless you set it up (see `server/README.md`).
 

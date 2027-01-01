@@ -86,7 +86,7 @@ export function parseState(text: string): State {
   const s = JSON.parse(text);
   const list = (v: unknown) => Array.isArray(v);
   if (!s || s.v !== 1 || !list(s.workouts) || !list(s.analyses) || !list(s.chat) || (s.profile && (typeof s.profile.goal !== 'string' || !(s.profile.goal in GOALS) || !list(s.profile.equip) || !list(s.profile.avoid) || !list(s.profile.enjoys)))) {
-    throw new Error('This is not a Rep & Bowl backup.');
+    throw new Error('This is not a Good Habits backup.');
   }
   if (s.workouts.some((w: Workout) => !w || !w.date || !list(w.exercises)) || s.analyses.some((a: Analysis) => !a || !a.form || !list(a.checks) || !list(a.stills))) {
     throw new Error('This backup is damaged.');

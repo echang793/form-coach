@@ -18,7 +18,7 @@ export function SaveBackup({ kind = 'line' }: { kind?: 'line' | 'main' }) {
 }
 /** The words match what the iPhone shows, in the order it shows them. */
 export const SAVE_STEPS = ['Tap Save a backup in this app.', 'In the menu that opens, scroll down and choose Save to Files.', 'Choose iCloud Drive, then tap Save.'];
-const RESTORE_STEPS = ['On the new phone, open Rep & Bowl in Safari and add it to the Home Screen.', 'Open it from the Home Screen and tap Restore a backup.', 'Choose iCloud Drive, then your newest rep-and-bowl-backup file.'];
+const RESTORE_STEPS = ['On the new phone, open Good Habits in Safari and add it to the Home Screen.', 'Open it from the Home Screen and tap Restore a backup.', 'Choose iCloud Drive, then your newest good-habits-backup file.'];
 export const Steps = ({ list }: { list: string[] }) => (
   <View style={{ gap: 10 }}>{list.map((x, i) => <View key={x} style={{ flexDirection: 'row', gap: 12 }}><View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center' }}><T b c={C.onPrimary}>{i + 1}</T></View><T style={{ flex: 1, paddingTop: 2 }}>{x}</T></View>)}</View>
 );

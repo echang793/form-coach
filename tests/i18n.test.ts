@@ -17,7 +17,7 @@ import { synth } from '../src/engine/synth';
 import { setLang, toZh, tr } from '../src/i18n';
 import zh from '../src/i18n/zh.json';
 
-const KEEP = /iPhone|Safari|Anthropic|AI|Expo Go|MB|iCloud|rep-and-bowl-backup/g;
+const KEEP = /iPhone|Safari|Anthropic|AI|Expo Go|MB|iCloud|good-habits-backup/g;
 /** Every English letter left over, apart from names. Single letters such as "Y" and "A" are part of exercise names. */
 const problem = (en: string) => { const z = toZh(en); return z === null ? `no Chinese: ${en}` : /[\u4e00-\u9fff]\./.test(z) ? `English full stop: ${en} -> ${z}` : /[A-Za-z]{2}|[a-z]/.test(z.replace(KEEP, '')) ? `English left: ${en} -> ${z}` : null; };
 const clean = (list: Iterable<string>) => expect([...new Set(list)].map(problem).filter(Boolean)).toEqual([]);

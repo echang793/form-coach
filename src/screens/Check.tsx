@@ -111,7 +111,7 @@ function LooksWrong({ form, a, title }: { form: FormId; a?: Analysis; title?: st
   const mark = (v: string[] | undefined) => { if (a) update((o) => ({ ...o, analyses: o.analyses.map((x) => { if (x.id !== a.id) return x; const { wrong: _, ...rest } = x; return v ? { ...rest, wrong: v } : rest; }) })); };
   const send = () => {
     const picked = a ? (wrong.length ? wrong : ['other']) : ['refused']; const text = JSON.stringify(makeReport(form, clips, picked, note, a, title));
-    shareText(`rep-and-bowl-report-${form}.txt`, text).catch((e) => notify("The report wasn't sent", e instanceof Error ? e.message : 'Please try again.')); mark(picked);
+    shareText(`good-habits-report-${form}.txt`, text).catch((e) => notify("The report wasn't sent", e instanceof Error ? e.message : 'Please try again.')); mark(picked);
   };
   if (!open) return marked
     ? <Card tint="butter"><T b>You said this check was wrong, so your plan ignores it.</T><View style={{ flexDirection: 'row', gap: 20 }}><Btn kind="text" label="Send a report" onPress={() => setOpen(true)} /><Btn kind="text" label="Use it after all" onPress={() => { mark(undefined); setWrong([]); }} /></View></Card>

@@ -24,7 +24,7 @@ export async function drawCard(spec: CardSpec, who: { skin: string; figure: stri
   const svg = nodesToSvg(drawMove(spec.figure, moveKey(spec.figure), look(who.skin as Skin, 'light', who.figure as FigureKind)).nodes, box, Math.round(fw), Math.round(fh));
   const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
   try { const img = new Image(); await new Promise((ok, no) => { img.onload = ok; img.onerror = () => no(new Error("The picture couldn't be made.")); img.src = url; }); g.drawImage(img, Math.min(W - fw - 30, 790 - fw / 2), 805 - fh, fw, fh); } finally { URL.revokeObjectURL(url); }
-  g.textBaseline = 'alphabetic'; fit(tr('Rep & Bowl'), 70, 118, 500, 40, BOLD, SOFT);
+  g.textBaseline = 'alphabetic'; fit(tr('Good Habits'), 70, 118, 500, 40, BOLD, SOFT);
   // The title may take two lines beside the figure.
   const title = tr(spec.title); type(92, BLACK, INK); const words = /\s/.test(title) ? title.split(' ') : [...title]; const gap = /\s/.test(title) ? ' ' : ''; const rows: string[] = []; for (const w of words) { const last = rows[rows.length - 1]; if (last !== undefined && g.measureText(last + gap + w).width < 440) rows[rows.length - 1] = last + gap + w; else rows.push(w); }
   rows.slice(0, 3).forEach((t, i) => fit(t, 70, 235 + i * 98, 470, 92, BLACK, INK));
@@ -35,5 +35,5 @@ export async function drawCard(spec: CardSpec, who: { skin: string; figure: stri
   lines.forEach((t) => { fit(tr(t), 90, y, W - 180, 42, BODY, INK); y += 58; });
   // So whoever gets it can find the app.
   const where = new URL('.', document.baseURI); fit((where.host + where.pathname).replace(/\/$/, ''), 70, H - 32, W - 140, 30, BOLD, SOFT);
-  const blob = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, 'image/png')); return blob && new File([blob], 'rep-and-bowl.png', { type: 'image/png' });
+  const blob = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, 'image/png')); return blob && new File([blob], 'good-habits.png', { type: 'image/png' });
 }

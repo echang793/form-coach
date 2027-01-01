@@ -48,8 +48,8 @@ describe('calendar', () => {
   const event = new Function(`${readFileSync('public/calendar.js', 'utf8')}; return workoutEvent;`)() as (q: string, now: Date) => { text: string; when: string; zh: boolean } | null;
   it('starts on a chosen day that is still to come', () => { const d = firstTime(t, friday); expect([d.getDay(), d.getDate(), d.getHours()]).toEqual([1, 4, 17]); expect(firstTime(t, new Date(2027, 0, 1, 9)).getDate()).toBe(1); for (let n = 1; n <= 7; n++) expect(spreadDays(n)).toHaveLength(n); });
   it('Google gets a repeating event in her own time zone', () => {
-    const q = new URL(googleLink(t, { minutes: 45 }, 'Workout: Rep & Bowl', 'Ready', 'Asia/Shanghai', friday)).searchParams;
-    expect(q.get('text')).toBe('Workout: Rep & Bowl'); expect(q.get('dates')).toBe('20270104T173000/20270104T181500'); expect(q.get('ctz')).toBe('Asia/Shanghai'); expect(q.get('recur')).toBe('RRULE:FREQ=WEEKLY;BYDAY=MO,WE,FR');
+    const q = new URL(googleLink(t, { minutes: 45 }, 'Workout: Good Habits', 'Ready', 'Asia/Shanghai', friday)).searchParams;
+    expect(q.get('text')).toBe('Workout: Good Habits'); expect(q.get('dates')).toBe('20270104T173000/20270104T181500'); expect(q.get('ctz')).toBe('Asia/Shanghai'); expect(q.get('recur')).toBe('RRULE:FREQ=WEEKLY;BYDAY=MO,WE,FR');
   });
   it('Apple gets the same days and time, with an alert', () => {
     for (const lang of ['en', 'zh'] as const) {
