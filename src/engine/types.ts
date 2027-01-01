@@ -32,4 +32,6 @@ export type Analysis = {
   id: string; date: string; form: FormId; engine: number; views: View[];
   reps: number; avgRepSeconds: number; checks: CheckResult[]; unseen: Unseen[]; stills: Still[];
   hold?: number; trace?: number[]; hurt?: boolean; sample?: boolean;
+  /** What she said this check got wrong. The plan then ignores it. */
+  wrong?: string[];
 };

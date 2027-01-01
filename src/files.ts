@@ -31,3 +31,7 @@ export async function pickBackup(): Promise<string | null> {
   const r = await DocumentPicker.getDocumentAsync({ type: 'application/json', copyToCacheDirectory: true });
   return r.canceled ? null : new File(r.assets[0].uri).text();
 }
+export async function shareFile(_: unknown): Promise<boolean> { return false; }
+export async function shareText(name: string, text: string): Promise<boolean> {
+  const f = new File(Paths.cache, name); if (f.exists) f.delete(); f.create(); await f.write(text); await Sharing.shareAsync(f.uri, { mimeType: 'text/plain', UTI: 'public.plain-text' }); return true;
+}

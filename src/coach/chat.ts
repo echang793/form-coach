@@ -69,7 +69,7 @@ export function reply(input: string, s: State): Reply {
   if (has(t, /\bback.?up\b|restore|new phone|(lose|lost|losing|keep|save) (all )?my (data|progress|history)|备份|備份|换(新)?手机|換手機|恢复数据|数据.{0,4}(丢|保存)/)) return { text: 'Your data is saved only on this phone, so back it up once a week. Tap Save a backup in Profile, choose Save to Files, then pick iCloud Drive. The same card shows how to move to a new phone.', action: { kind: 'go', to: 'profile', label: 'Open Profile' } };
 
   const ex = findExercise(t, s);
-  const checks = s.analyses.filter((a) => !a.sample).sort((a, b) => b.date.localeCompare(a.date));
+  const checks = s.analyses.filter((a) => !a.sample && !a.wrong).sort((a, b) => b.date.localeCompare(a.date));
 
   if (has(t, /\b(swap|replace|instead|alternative|substitut\w*|switch|don't like|hate|change)\b|替换|替換|换|換|代替|取代|不喜欢|不喜歡/)) {
     if (!ex) return { text: 'Which exercise would you like to swap? For example, "swap push-ups".' };

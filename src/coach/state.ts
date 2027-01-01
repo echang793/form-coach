@@ -1,5 +1,5 @@
 import { Analysis, FormId } from '../engine/types';
-import type { Body, Meal, Weigh } from './body';
+import type { Ate, Body, Meal, Weigh } from './body';
 import { Avoid, Equip } from './library';
 
 export type Goal = 'strength' | 'muscle' | 'fitness' | 'mobility' | 'endurance';
@@ -42,6 +42,8 @@ export type State = {
   body: Body | null;
   weights: Weigh[];
   meals: Meal[];
+  /** Meals she saved to use again. */
+  favorites: { id: string; items: Ate[] }[];
   /** Days she marked as fully logged, such as 2026-12-31. */
   closed: string[];
   /** When a backup was last saved, and when she last chose to do it later. */
@@ -61,7 +63,7 @@ export type State = {
 };
 export type PullStep = 'hang' | 'lower' | 'help' | 'full';
 export type Routine = { id: string; name: string; items: { id: string; sets: number; reps: number }[] };
-export const EMPTY: State = { v: 1, profile: null, workouts: [], analyses: [], chat: [], swaps: {}, paused: {}, draft: null, targets: {}, finished: null, pullup: null, routines: [], recapSeen: null, figure: 'woman', lastBackup: null, backupLater: null, body: null, weights: [], meals: [], closed: [], voice: true, theme: 'auto', lang: null, skin: 'pale', reminders: null, online: { on: false, code: '' } };
+export const EMPTY: State = { v: 1, profile: null, workouts: [], analyses: [], chat: [], swaps: {}, paused: {}, draft: null, targets: {}, finished: null, pullup: null, routines: [], recapSeen: null, figure: 'woman', lastBackup: null, backupLater: null, body: null, weights: [], meals: [], favorites: [], closed: [], voice: true, theme: 'auto', lang: null, skin: 'pale', reminders: null, online: { on: false, code: '' } };
 
 export const GOALS: Record<Goal, string> = { strength: 'Get stronger', muscle: 'Build muscle', fitness: 'Feel fitter', mobility: 'Move better', endurance: 'Improve cardio' };
 export const ACTIVITIES: Record<Activity, string> = { run: 'Running', yoga: 'Yoga', pilates: 'Pilates' };
@@ -80,5 +82,5 @@ export function parseState(text: string): State {
   }
   if (s.profile && !list(s.profile.mains)) s.profile.mains = []; // saved before main exercises existed
   delete s.pictures; // kept apart from the saved state, see backup.ts
-  return { ...EMPTY, ...s, swaps: s.swaps ?? {}, paused: s.paused ?? {}, targets: s.targets ?? {}, finished: null, figure: s.figure === 'man' ? 'man' : 'woman', body: s.body && typeof s.body.cm === 'number' && typeof s.body.goalKg === 'number' ? s.body : null, weights: list(s.weights) ? s.weights.filter((w: Weigh) => w && typeof w.kg === 'number' && w.date) : [], meals: list(s.meals) ? s.meals.filter((m: Meal) => m && m.date && list(m.items)) : [], closed: list(s.closed) ? s.closed : [], lang: s.lang === 'en' || s.lang === 'zh' ? s.lang : null, routines: list(s.routines) ? s.routines.filter((r: Routine) => r && r.id && list(r.items)) : [], online: { ...EMPTY.online, ...s.online } };
+  return { ...EMPTY, ...s, swaps: s.swaps ?? {}, paused: s.paused ?? {}, targets: s.targets ?? {}, finished: null, figure: s.figure === 'man' ? 'man' : 'woman', body: s.body && typeof s.body.cm === 'number' && typeof s.body.goalKg === 'number' ? s.body : null, weights: list(s.weights) ? s.weights.filter((w: Weigh) => w && typeof w.kg === 'number' && w.date) : [], meals: list(s.meals) ? s.meals.filter((m: Meal) => m && m.date && list(m.items)) : [], favorites: list(s.favorites) ? s.favorites.filter((m: Meal) => m && m.id && list(m.items)) : [], closed: list(s.closed) ? s.closed : [], lang: s.lang === 'en' || s.lang === 'zh' ? s.lang : null, routines: list(s.routines) ? s.routines.filter((r: Routine) => r && r.id && list(r.items)) : [], online: { ...EMPTY.online, ...s.online } };
 }

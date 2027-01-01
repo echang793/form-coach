@@ -12,7 +12,7 @@ export type Ask = { code: string; message: string; basic: string; facts: string;
 export function facts(s: State): string {
   const p = s.profile!; const n = nextSession(s); const best = bests(s.workouts);
   const seen = new Set<string>();
-  const checks = s.analyses.filter((a) => !a.sample).sort((a, b) => b.date.localeCompare(a.date)).filter((a) => !seen.has(a.form) && seen.add(a.form)).slice(0, 5);
+  const checks = s.analyses.filter((a) => !a.sample && !a.wrong).sort((a, b) => b.date.localeCompare(a.date)).filter((a) => !seen.has(a.form) && seen.add(a.form)).slice(0, 5);
   return [
     `Goal: ${GOALS[p.goal]}. Experience: ${['new', 'some', 'regular'][p.level - 1]}. ${p.days} days a week, ${p.minutes} minutes.`,
     `Equipment: ${p.equip.map((e) => EQUIPS[e]).join(', ') || 'none'}. Avoids: ${p.avoid.map((a) => AVOIDS[a]).join(', ') || 'nothing'}.`,

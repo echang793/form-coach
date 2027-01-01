@@ -29,7 +29,7 @@ const TEMPLATES: [string, string][] = [
   ['More {x}', '增加{x}'], ['Less {x}', '减少{x}'], ['Add {x}', '添加{x}'], ['Use {x}', '改用{x}'],
   ['Last backup: {x}', '上次备份：{x}'],
   // Food and weight
-  ['{n} of {m} cal', '{n} / {m} 卡'], ['{n} cal', '{n} 卡'], ['{n} calories', '{n} 卡'], ['calories eaten, of about {n}', '卡（已摄入），目标约 {n} 卡'],
+  ['{n} cal, {m} g protein', '{n} 卡，蛋白质 {m} 克'], ['{n} of about {m} g protein', '蛋白质 {n} / 约 {m} 克'], ['{n} of about {m} g', '{n} / 约 {m} 克'], ['{n} g protein', '蛋白质 {n} 克'], ['Forget {x}', '不再收藏{x}'], ['{n} of {m} cal', '{n} / {m} 卡'], ['{n} cal', '{n} 卡'], ['{n} calories', '{n} 卡'], ['calories eaten, of about {n}', '卡（已摄入），目标约 {n} 卡'],
   ['For your height, I can plan for {n} to {x}', '按你的身高，我可以为 {n} 到 {x}的目标制定计划'], ['{x} is too soon to be safe', '{x}太早了，不够安全'], ['At the fastest pace I\'d recommend, you\'d get there around {x}', '按我建议的最快速度，大约在{x}达到'], ['Losing or gaining faster mostly costs you muscle and makes it harder to keep', '更快地减重或增重，多半会损失肌肉，也更难保持'],
   ['Eat about {n} calories a day', '每天大约摄入 {n} 卡'], ['That\'s about {n} less than you use, or around {x} a week', '比你的消耗少约 {n} 卡，每周大约变化 {x}'], ['That\'s about {n} more than you use, or around {x} a week', '比你的消耗多约 {n} 卡，每周大约变化 {x}'], ['You\'d reach {x} around {y}', '大约在{y}达到 {x}'],
   ['Stay near {x}, about {n} calories a day', '保持在 {x}左右，每天约 {n} 卡'], ['{x} to {y}, about {n} calories a day', '从 {x}到 {y}，每天约 {n} 卡'], ['• {x}', '• {x}'], ['Train {n} day a week, {m} minutes each, the whole way through', '全程每周训练 {n} 天，每次 {m} 分钟'], ['Train {n} days a week, {m} minutes each, the whole way through', '全程每周训练 {n} 天，每次 {m} 分钟'], ['It protects your muscle while your weight changes', '这能在体重变化时保护肌肉'],

@@ -4,6 +4,7 @@ import { Alert, Linking, Platform, Pressable, TextInput, View } from 'react-nati
 import { FORM_LIST } from '../engine/forms';
 import { FormId } from '../engine/types';
 import { byId, Equip } from '../coach/library';
+import { applePage, googleLink, spreadDays, Times } from '../coach/calendar';
 import { ACTIVITIES, AVOIDS, EMPTY, EQUIPS, GOALS, Profile as P } from '../coach/state';
 import { COACH_URL } from '../config';
 import { canRemind, syncReminders } from '../reminders';
@@ -80,7 +81,7 @@ function WeightPlan() {
   if (!d) return (
     <Ask q="Food and weight" help={s.body ? 'You have a weight goal and a food log.' : 'Off. You only see workouts and form checks.'}>
       <Btn kind="line" label={s.body ? 'Change my weight goal' : 'Set up a weight goal'} onPress={() => { setD(s.body ? draftOf(s.body, Math.round(trendKg(s) * 10) / 10) : emptyDraft()); setPage(1); }} />
-      {s.body && <Btn kind="text" label="Turn off food and weight" onPress={() => confirm('Turn off food and weight?', 'Your goal, weigh-ins and food log are deleted. Workouts and form checks stay.', 'Turn off', () => update((o) => ({ ...o, body: null, weights: [], meals: [], closed: [] })))} />}
+      {s.body && <Btn kind="text" label="Turn off food and weight" onPress={() => confirm('Turn off food and weight?', 'Your goal, weigh-ins and food log are deleted. Workouts and form checks stay.', 'Turn off', () => update((o) => ({ ...o, body: null, weights: [], meals: [], favorites: [], closed: [] })))} />}
     </Ask>);
   const plain = minor(d) || d.care === 'yes'; const body = plain ? null : finished(d, p);
   const save = () => { update((o) => ({ ...o, body: body!, weights: [...o.weights.filter((w) => w.date !== dayKey(new Date())), { date: dayKey(new Date()), kg: body!.startKg }] })); setD(null); };
@@ -128,11 +129,34 @@ function Reminders() {
     syncReminders(reminders).then((x) => setDenied(x === 'denied')).catch(fail("The reminders weren't set"));
   };
   return (
-    <Ask q="Workout reminders" help={canRemind ? undefined : "Reminders don't work in the web app. Set a repeating alarm in the Clock app instead."}>
+    <Ask q="Workout reminders">
       {!canRemind ? null : <Pick multi options={DAYS} value={(r?.days ?? []).map((d) => String(d) as keyof typeof DAYS)} onChange={(v) => set(v.length ? { hour: r?.hour ?? 17, minute: r?.minute ?? 0, days: v.map(Number).sort() } : null)} />}
       {canRemind && r && <Step label="reminder time" by={15} min={0} max={1425} value={r.hour * 60 + r.minute} show={time} onChange={(m) => set({ ...r, hour: Math.floor(m / 60), minute: m % 60 })} />}
+      {!canRemind && <CalendarReminders />}
       {denied && r && <T c={C.fix}>Notifications are off for Rep & Bowl, so reminders can't appear. Turn them on in iPhone settings, then change a day here.</T>}
     </Ask>
+  );
+}
+/** The web app can't send alerts itself, so the phone's calendar does it. */
+function CalendarReminders() {
+  const s = useStore(); const p = s.profile!; const r: Times = s.reminders ?? { days: spreadDays(p.days), hour: 17, minute: 30 }; const zh = getLang() === 'zh';
+  const set = (reminders: Times) => update((o) => ({ ...o, reminders })); const none = !r.days.length; const apple = Platform.OS === 'web' ? new URL(applePage(r, p, getLang()), document.baseURI).href : '';
+  // A Home Screen app can't hand a calendar file to the iPhone, but Safari can.
+  const installed = Platform.OS === 'web' && (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  const toApple = () => { update((o) => ({ ...o, reminders: r })); if (installed) window.location.href = `x-safari-${apple}`; else window.open(apple, '_blank', 'noopener'); };
+  const toGoogle = () => { update((o) => ({ ...o, reminders: r })); window.open(googleLink(r, p, tr('Workout: Rep & Bowl'), `${tr("Open Rep & Bowl. Today's workout is ready.")}`, Intl.DateTimeFormat().resolvedOptions().timeZone), '_blank', 'noopener'); };
+  const copyLink = () => { navigator.clipboard.writeText(apple).then(() => notify('Link copied', 'Open Safari and paste it in the address bar.'), fail("The link wasn't copied")); };
+  return (
+    <Card>
+      <T>Pick your training days, then add them to your calendar. Your calendar sends the alerts.</T>
+      <View style={{ backgroundColor: C.wash, borderRadius: 24, padding: 10 }}><Pick multi options={DAYS} value={r.days.map((d) => String(d) as keyof typeof DAYS)} onChange={(v) => set({ ...r, days: v.map(Number).sort() })} /></View>
+      <Step label="reminder time" by={15} min={0} max={1425} value={r.hour * 60 + r.minute} show={time} onChange={(m) => set({ ...r, hour: Math.floor(m / 60), minute: m % 60 })} />
+      <Btn label="Add to Apple Calendar" disabled={none} onPress={toApple} />
+      <Btn kind="line" label="Add to Google Calendar" disabled={none} onPress={toGoogle} />
+      {installed && <><T s="small" c={C.soft}>Apple Calendar opens in Safari. If Safari doesn't open, copy the link and paste it there.</T><Btn kind="text" label="Copy the link" disabled={none} onPress={copyLink} style={{ alignSelf: 'flex-start' }} /></>}
+      <T s="small" c={C.soft}>{zh ? '谷歌日历会使用你账号里的默认提醒。在中国大陆打开它需要 VPN。' : 'Google Calendar uses the default alert set in your account.'}</T>
+      <T s="small" c={C.soft}>If you change your days later, delete the old event in your calendar before adding the new one.</T>
+    </Card>
   );
 }
 function OnlineCoach() {

@@ -8,7 +8,9 @@ export type Body = {
   move: 1 | 2 | 3; pledge: boolean;
 };
 export type Weigh = { date: string; kg: number };
-export type Ate = { name: string; id?: string; g: number; kcal: number };
+export type Ate = { name: string; id?: string; g: number; kcal: number;
+  /** Grams of protein. Missing on meals logged before protein was counted. */
+  p?: number };
 export type Meal = { id: string; date: string; items: Ate[] };
 
 export const KG_PER_LB = 0.45359237;
@@ -131,6 +133,11 @@ export function timeline(b: Body, p: Profile, start: Plan, now = new Date()): Ph
 }
 
 // Food and the day
+/**
+ * Grams of protein for a day: 1.4 g for each kilogram, the low end of what sports nutrition groups suggest for people who train (1.4 to 2).
+ * Weight above a BMI of 25 is left out, because fat needs little protein.
+ */
+export const proteinGoal = (b: Body, kg: number) => Math.round((1.4 * Math.min(kg, 25 * (b.cm / 100) ** 2)) / 5) * 5;
 export const mealKcal = (m: Meal) => m.items.reduce((n, i) => n + i.kcal, 0);
 export const eatenOn = (s: Pick<State, 'meals'>, day: string) => s.meals.filter((m) => dayKey(m.date) === day).reduce((n, m) => n + mealKcal(m), 0);
 export function day(s: State, key: string, now = new Date()) {

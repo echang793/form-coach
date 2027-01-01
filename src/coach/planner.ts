@@ -42,7 +42,7 @@ export function allowed(ex: Exercise, s: State): boolean {
 /** True when the same correction showed up in the last two form checks of this movement. */
 export function repeatedFault(s: State, ex: Exercise): string | null {
   if (!ex.form) return null;
-  const [a, b] = s.analyses.filter((r) => r.form === ex.form && !r.sample).sort((m, n) => n.date.localeCompare(m.date));
+  const [a, b] = s.analyses.filter((r) => r.form === ex.form && !r.sample && !r.wrong).sort((m, n) => n.date.localeCompare(m.date));
   if (!a || !b) return null;
   const same = a.checks.find((c) => c.status === 'fix' && b.checks.some((d) => d.id === c.id && d.status === 'fix'));
   return same ? same.label.toLowerCase() : null;
@@ -51,7 +51,7 @@ export function repeatedFault(s: State, ex: Exercise): string | null {
 /** For holds: the last solid second before form broke, rounded down to five. Null if it was solid or broke early. */
 export function solidHold(s: State, ex: Exercise): number | null {
   if (!ex.form || FORMS[ex.form].mode !== 'hold') return null;
-  const last = s.analyses.filter((r) => r.form === ex.form && !r.sample).sort((m, n) => n.date.localeCompare(m.date))[0];
+  const last = s.analyses.filter((r) => r.form === ex.form && !r.sample && !r.wrong).sort((m, n) => n.date.localeCompare(m.date))[0];
   const breaks = last?.checks.flatMap((c) => (c.status === 'fix' && c.from !== undefined ? [c.from] : [])) ?? [];
   const at = breaks.length ? Math.floor(Math.min(...breaks) / 5) * 5 : 0;
   return at >= 15 ? at : null;

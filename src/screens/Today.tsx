@@ -11,6 +11,7 @@ import { FormId } from '../engine/types';
 import { newId, update, useStore } from '../store';
 import { Btn, C, Card, Figure, Icon, IconBtn, Row, Scene, scrollToTop, T, Tint, font } from '../ui/kit';
 import { Mode } from '../ui/theme';
+import { ShareCard } from '../ui/Share';
 import { Active } from './Active';
 import { Food, FoodCard } from './Food';
 import { BackupCard } from '../ui/Backup';
@@ -112,6 +113,7 @@ function LastWeek() {
       {r.bests.length > 0 && <View><T b>New bests</T>{r.bests.slice(0, 4).map((b) => <T key={b.id}>{byId(b.id)!.name}: {showBest(b, p.units)}</T>)}</View>}
       {r.fixed.length > 0 && <View><T b>Form you fixed</T>{r.fixed.map((f) => <T key={f}>{f}</T>)}</View>}
       {r.focus && <View><T b>This week, work on your {r.focus.name.toLowerCase()}</T><T>{r.focus.cue}</T></View>}
+      <ShareCard label="Share my week" spec={{ title: 'My week', figure: 'goblet-squat', stats: [{ big: String(r.sessions), small: r.sessions === 1 ? 'workout' : 'workouts' }, { big: String(r.sets), small: r.sets === 1 ? 'set' : 'sets' }, ...(r.minutes ? [{ big: String(r.minutes), small: 'minutes' }] : [])], heading: r.fixed.length ? 'Form I fixed' : 'New bests', lines: r.fixed.length ? r.fixed : r.bests.map((b) => `${byId(b.id)!.name}: ${showBest(b, p.units)}`) }} />
     </Card>
   );
 }
@@ -135,6 +137,7 @@ function Summary({ w, onSave }: { w: Workout; onSave: (r: Routine) => void }) {
         {w.exercises.some((e) => e.effort === 'hard') && <T>You marked something as too hard, so I'll make it a little easier next time.</T>}
         <View style={{ gap: 4 }}><T s="head">Next time</T><T c={C.soft}>{next.title}{next.items.length ? `: ${next.items.map((i) => i.ex.name.toLowerCase()).join(', ')}` : ` for ${next.minutes} minutes`}</T></View>
         <Btn label="Done" onPress={() => update((o) => ({ ...o, finished: null }))} />
+        <ShareCard label="Share this workout" spec={{ title: 'Workout done', figure: w.exercises[0]?.id ?? 'goblet-squat', stats: [...(w.minutes !== undefined ? [{ big: String(w.minutes), small: w.minutes === 1 ? 'minute' : 'minutes' }] : []), ...(w.kind === 'strength' ? [{ big: String(sets), small: sets === 1 ? 'set' : 'sets' }] : []), { big: `${week} of ${p.days}`, small: 'this week' }], heading: records.length ? 'New bests' : undefined, lines: records.map((b) => `${byId(b.id)!.name}: ${showBest(b, p.units)}`) }} />
         {w.kind === 'strength' && !s.routines.some((r) => r.name === w.title) && <Btn kind="text" label="Save as my own workout" onPress={() => { update((o) => ({ ...o, finished: null })); onSave({ ...emptyRoutine(), name: '', items: w.exercises.map((e) => ({ id: e.id, sets: e.sets.length, reps: e.sets[0].reps })) }); }} />}
       </Card>
     </View>

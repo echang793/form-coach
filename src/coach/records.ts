@@ -33,7 +33,7 @@ export function showBest(b: Best, units: Profile['units']): string {
 /** The one thing to remember, taken from her latest form check of this movement. */
 export function focusFor(s: State, ex: Exercise): { cue: string; date: string } | null {
   if (!ex.form) return null;
-  const last = s.analyses.filter((a) => a.form === ex.form && !a.sample).sort((a, b) => b.date.localeCompare(a.date))[0];
+  const last = s.analyses.filter((a) => a.form === ex.form && !a.sample && !a.wrong).sort((a, b) => b.date.localeCompare(a.date))[0];
   const bad = last?.checks.find((c) => c.status === 'fix');
   return bad ? { cue: FORMS[ex.form].checks.find((c) => c.id === bad.id)!.cue, date: last.date } : null;
 }

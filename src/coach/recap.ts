@@ -15,7 +15,7 @@ export function recap(s: State, now = new Date()): Recap | null {
   const best: Record<string, Best> = {};
   for (const w of workouts) for (const b of newBests(s.workouts, w)) best[b.id] = b;
 
-  const checks = s.analyses.filter((a) => !a.sample && new Date(a.date).getTime() < end.getTime()).sort((a, b) => a.date.localeCompare(b.date));
+  const checks = s.analyses.filter((a) => !a.sample && !a.wrong && new Date(a.date).getTime() < end.getTime()).sort((a, b) => a.date.localeCompare(b.date));
   const fixed: string[] = [];
   for (const form of new Set(checks.filter((a) => inside(a.date)).map((a) => a.form))) {
     const mine = checks.filter((a) => a.form === form); const last = mine[mine.length - 1]; const before = mine[mine.length - 2];

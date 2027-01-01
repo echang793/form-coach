@@ -8,6 +8,7 @@ import { Analysis, FormId } from '../engine/types';
 import { update, useStore } from '../store';
 import { Btn, C, Card, Meter, Pick, Row, Rule, Scene, scrollToTop, Seg, Step, StillView, T, Tint, Trend, when } from '../ui/kit';
 import { LYING } from '../ui/moves';
+import { ShareCard } from '../ui/Share';
 import { BestRow, Thumb } from './Today';
 import { removeAnalysis, Result } from './Check';
 import { confirm } from './Profile';
@@ -28,6 +29,8 @@ export function Progress({ goCheck }: { goCheck: () => void }) {
   const form = picked && forms.includes(picked) ? picked : forms[forms.length - 1];
   const list = mine.filter((a) => a.form === form);
   const now = list[list.length - 1]; const start = list[0];
+  // Only what a check says is good now and was wrong the first time, from checks she hasn't marked as wrong.
+  const sure = list.filter((a) => !a.wrong && a.engine === ENGINE_VERSION); const better = sure.length > 1 ? sure[sure.length - 1].checks.filter((c) => c.status === 'good' && sure[0].checks.some((d) => d.id === c.id && d.status === 'fix')) : [];
   const lifts = [...new Set(s.workouts.flatMap((x) => x.exercises.map((e) => e.id)))].flatMap((id) => {
     const tops = [...s.workouts].sort((a, b) => a.date.localeCompare(b.date)).flatMap((x) => x.exercises.filter((e) => e.id === id).map((e) => Math.max(0, ...e.sets.filter((y) => y.done).map((y) => y.weight)))).filter((v) => v > 0);
     return tops.length > 1 ? [{ id, tops }] : [];
@@ -45,6 +48,7 @@ export function Progress({ goCheck }: { goCheck: () => void }) {
           <T s="head">First and latest</T>
           <View style={{ flexDirection: 'row', gap: 10 }}>{[start, now].map((a, i) => <View key={a.id} style={{ gap: 6 }}><StillView still={a.stills[0]} form={a.form} width={(w - 46) / 2} height={(w - 46) * (LYING.includes(a.form) ? 0.34 : 0.6)} tint={i ? 'mint' : 'peach'} /><T s="small" c={C.soft}>{when(a.date)}</T></View>)}</View>
         </Card>}
+        {better.length > 0 && <Card tint="mint"><T s="head">You fixed this</T>{better.map((c) => <T key={c.id}>{c.label}: {c.display}</T>)}<ShareCard label="Share this progress" spec={{ title: 'Better form', figure: form, stats: [{ big: String(sure.length), small: 'form checks' }], heading: FORMS[form].name, lines: better.map((c) => `${c.label}: ${c.display}`) }} /></Card>}
         {list.filter((a) => a.hold).length > 1 && <Card><T s="head">Time held</T><T c={C.soft}>Was: {list[0].hold} seconds. Now: {now.hold} seconds.</T><Trend points={list.map((a) => a.hold ?? 0)} width={w - 36} minSpan={20} /></Card>}
         {FORMS[form].checks.map((c) => {
           const rows = list.filter((a) => a.engine === ENGINE_VERSION).flatMap((a) => a.checks.filter((x) => x.id === c.id));

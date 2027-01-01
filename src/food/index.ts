@@ -3,17 +3,20 @@ import { getLang, Lang } from '../i18n';
 import LIST from './foods.json';
 import USDA from './usda.json';
 
-/** kcal is for 100 g. `g` is a normal serving, `one` a single piece or slice, `cup` a US cup. `est` means it isn't in the USDA list. */
-export type Food = { id: string; en: string[]; zh: string[]; k: number; g: number; one?: number; cup?: number; est?: number };
+/** kcal and protein (`p`, in grams) are for 100 g. `g` is a normal serving, `one` a single piece or slice, `cup` a US cup. `est` means it isn't in the USDA list. */
+export type Food = { id: string; en: string[]; zh: string[]; k: number; p: number; g: number; one?: number; cup?: number; est?: number };
 export const FOODS = LIST as Food[];
 const BY = new Map(FOODS.map((f) => [f.id, f]));
 export const foodById = (id?: string) => (id ? BY.get(id) : undefined);
+const tenth = (n: number) => Math.round(n * 10) / 10;
 const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
 export const foodName = (a: Pick<Ate, 'id' | 'name'>, lang: Lang = getLang()) => { const f = foodById(a.id); return f ? (lang === 'zh' ? f.zh[0] : cap(f.en[0])) : a.name; };
 /** One tap of the plus button: one egg or slice when it comes in pieces, otherwise half a serving. */
 export const stepOf = (a: Ate) => { const f = foodById(a.id); return f ? (f.one && f.one >= 20 ? f.one : f.g / 2) : Math.max(5, a.g / 2); };
-export const withGrams = (a: Ate, g: number): Ate => ({ ...a, g: Math.round(g), kcal: a.g ? Math.round((a.kcal / a.g) * g) : a.kcal });
-export const ate = (f: Food, g = f.g): Ate => ({ id: f.id, name: cap(f.en[0]), g: Math.round(g), kcal: Math.round((f.k * g) / 100) });
+export const withGrams = (a: Ate, g: number): Ate => ({ ...a, g: Math.round(g), kcal: a.g ? Math.round((a.kcal / a.g) * g) : a.kcal, ...(a.p !== undefined && a.g ? { p: tenth((a.p / a.g) * g) } : {}) });
+/** Grams of protein. Null when it isn't known, as for foods she typed the calories for. */
+export const proteinIn = (a: Ate): number | null => a.p ?? (foodById(a.id) ? tenth((foodById(a.id)!.p * a.g) / 100) : null);
+export const ate = (f: Food, g = f.g): Ate => ({ id: f.id, name: cap(f.en[0]), g: Math.round(g), kcal: Math.round((f.k * g) / 100), p: tenth((f.p * g) / 100) });
 /** "2 pieces, 100 g" in either language. */
 export function portion(a: Ate, lang: Lang = getLang()): string {
   const f = foodById(a.id); const zh = lang === 'zh'; if (!a.g) return ''; const grams = zh ? `${a.g} 克` : `${a.g} g`;
@@ -57,15 +60,15 @@ function amount(text: string, zh: boolean, last = true): { n: number | null; u: 
   return { n, u, size };
 }
 const single = (w: string) => (w.length > 4 && /(ches|shes|sses|xes|oes)$/.test(w) ? w.slice(0, -2) : w.length > 3 && w.endsWith('ies') ? `${w.slice(0, -3)}y` : w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w);
-let index: { d: string; k: number; g: number; w: string[] }[] | null = null;
+let index: { d: string; k: number; g: number; p: number; w: string[] }[] | null = null;
 /** Made on first use, so opening the app stays quick. */
-const lookup = () => (index ??= (USDA as [string, number, number][]).map(([d, k, g]) => ({ d, k, g, w: d.toLowerCase().split(/[^a-z]+/).filter((w) => w.length > 1).map(single) })));
+const lookup = () => (index ??= (USDA as [string, number, number, number][]).map(([d, k, g, p]) => ({ d, k, g, p, w: d.toLowerCase().split(/[^a-z]+/).filter((w) => w.length > 1).map(single) })));
 /** Looks through the whole USDA survey list for something the short list doesn't have. */
 function search(text: string, q: string): Ate | null {
   const words = text.replace(JUNK, ' ').split(/[^a-z]+/).filter((w) => w.length > 2 && !(w in NUM) && !EN_UNIT.some(([r]) => r.test(w))).map(single); if (!words.length) return null;
   const hits = lookup().filter((x) => words.every((w) => x.w.includes(w))); if (!hits.length) return null;
   const best = hits.reduce((a, b) => { const s = (x: typeof a) => (x.w[0] === words[0] ? 0 : 3) + x.w.length; return s(b) < s(a) ? b : a; });
-  const { n, u, size } = amount(q, false); const g = Math.round(grams({ id: '', en: [], zh: [], k: best.k, g: best.g }, n, u, size)); return { name: best.d, g, kcal: Math.round((best.k * g) / 100) };
+  const { n, u, size } = amount(q, false); const g = Math.round(grams({ id: '', en: [], zh: [], k: best.k, p: best.p, g: best.g }, n, u, size)); return { name: best.d, g, kcal: Math.round((best.k * g) / 100), p: tenth((best.p * g) / 100) };
 }
 /** Reads "a bowl of rice and chicken with lettuce" or "两个包子和一杯豆浆". Anything it doesn't know is handed back, never guessed. */
 export function readMeal(input: string): { items: Ate[]; unknown: string[] } {

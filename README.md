@@ -9,7 +9,11 @@ Every push to `main` tests the app and puts it on GitHub Pages (`.github/workflo
 - Videos are measured on the phone with Google's MediaPipe (`modules/pose-analyzer/index.web.ts`) and never uploaded. MediaPipe normally sends usage reports to Google. The page's security policy blocks every outside connection, so none leave.
 - On an iPhone, add it to the Home Screen before setting it up. Safari and the Home Screen app keep separate data.
 - It opens without a connection after the first visit. The form checker works offline after its first use (about 23 MB).
-- Reminders and the online coach don't work in the web app.
+- The online coach doesn't work in the web app. Workout reminders go through the phone's calendar: Google Calendar opens with the event filled in, and `calendar.html` makes the Apple one, because iPhones only accept calendar files from Safari itself.
+
+**Wrong results.** "This looks wrong" on a form check makes the plan ignore it and shares a text file with joint positions and a note, never video or pictures. To turn one into a test, save it in `tests/real` and run `analyzeClip(report.clips[0], report.form)` (`src/engine/report.ts`).
+
+**Protein** comes from the same USDA list as calories. 76 foods, mostly Chinese dishes, are estimates.
 
 `tests/real` holds joint positions from real exercise videos, so changes to the form rules are checked against real people.
 

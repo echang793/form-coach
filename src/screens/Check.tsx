@@ -1,20 +1,25 @@
 import { useKeepAwake } from 'expo-keep-awake';
 import { useEffect, useRef, useState } from 'react';
-import { useWindowDimensions, View } from 'react-native';
-import { analyzeVideo, canAnalyze, cancelAnalysis, getVideo } from '../capture';
+import { TextInput, useWindowDimensions, View } from 'react-native';
+import { analyzeVideo, canAnalyze, cancelAnalysis, clipsOf, forgetClip, getVideo, keepClip } from '../capture';
 import { amount, feedback } from '../coach/feedback';
 import { forForm, hurtBy } from '../coach/library';
 import { analyzeClip, combine } from '../engine/analyze';
 import { FORM_LIST, FORMS } from '../engine/forms';
+import { makeReport } from '../engine/report';
 import { synth } from '../engine/synth';
 import { Analysis, ClipResult, FormId, View as Angle } from '../engine/types';
-import { removeFile, stillUri } from '../files';
+import { removeFile, shareText, stillUri } from '../files';
+import { tr } from '../i18n';
+import { notify } from '../notify';
 import { newId, update, useStore } from '../store';
 import { Lesson } from './Lesson';
-import { Btn, C, Card, HipChart, Icon, IconBtn, Pick, Row, Scene, scrollToTop, StillView, T } from '../ui/kit';
+import { Btn, C, Card, FONT, font, HipChart, Icon, IconBtn, Pick, Row, Scene, scrollToTop, StillView, T } from '../ui/kit';
 import { LYING } from '../ui/moves';
 
 type Stage = { at: 'setup' } | { at: 'working' } | { at: 'problem'; title: string; fix: string } | { at: 'result'; id: string } | { at: 'sample'; a: Analysis };
+/** Where the newest clip that couldn't be graded is kept. */
+const REFUSED = 'refused';
 const FROM: Record<Angle, string> = { side: 'the side', angled: 'a diagonal', front: 'the front' };
 
 export function Check({ form, setForm }: { form: FormId; setForm: (f: FormId) => void }) {
@@ -34,9 +39,10 @@ export function Check({ form, setForm }: { form: FormId; setForm: (f: FormId) =>
       const before = second ? first.current : null;
       const r = await analyzeVideo(uri, form, s.profile!.avoid, before ? 1 : 0, (p) => alive.current && setProgress(p));
       if (!alive.current) return;
-      if (!r.ok) { setStage({ at: 'problem', title: r.title, fix: r.fix }); return; }
+      if (!r.ok) { forgetClip(REFUSED); keepClip(REFUSED); setStage({ at: 'problem', title: r.title, fix: r.fix }); return; }
       const id = before?.id ?? newId();
       const a = combine(form, before ? [before.clip, r] : [r], id, new Date().toISOString());
+      keepClip(id);
       if (!before) first.current = { form, clip: r, id };
       update((o) => ({ ...o, analyses: [...o.analyses.filter((x) => x.id !== id), a] }));
       setStage({ at: 'result', id });
@@ -58,6 +64,7 @@ export function Check({ form, setForm }: { form: FormId; setForm: (f: FormId) =>
     <View style={{ gap: 20 }}>
       <T s="title">{stage.title}</T><T s="lead">{stage.fix}</T>
       <Btn label="Try another video" onPress={() => setStage({ at: 'setup' })} />
+      {clipsOf(REFUSED).length > 0 && <LooksWrong form={form} title={stage.title} />}
     </View>
   );
   if (stage.at === 'result' || stage.at === 'sample') {
@@ -93,6 +100,32 @@ function Working({ progress, form }: { progress: number; form: FormId }) {
       <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(progress * 100) }} style={{ height: 12, borderRadius: 6, backgroundColor: C.sky, overflow: 'hidden' }}><View style={{ width: `${Math.max(3, progress * 100)}%`, height: 12, borderRadius: 6, backgroundColor: C.primary }} /></View>
       <Btn kind="line" label="Cancel" onPress={cancelAnalysis} />
     </View>
+  );
+}
+
+/** Lets her say a result is wrong. The plan then ignores it, and she can send the joint positions to whoever looks after the app. */
+function LooksWrong({ form, a, title }: { form: FormId; a?: Analysis; title?: string }) {
+  const [open, setOpen] = useState(false); const [wrong, setWrong] = useState<string[]>(a?.wrong ?? []); const [note, setNote] = useState('');
+  const marked = !!a?.wrong; const clips = clipsOf(a?.id ?? REFUSED);
+  const options: Record<string, string> = a ? { ...Object.fromEntries(a.checks.map((c) => [c.id, c.label])), count: a.hold !== undefined ? 'The time' : 'The rep count', other: 'Something else' } : {};
+  const mark = (v: string[] | undefined) => { if (a) update((o) => ({ ...o, analyses: o.analyses.map((x) => { if (x.id !== a.id) return x; const { wrong: _, ...rest } = x; return v ? { ...rest, wrong: v } : rest; }) })); };
+  const send = () => {
+    const picked = a ? (wrong.length ? wrong : ['other']) : ['refused']; const text = JSON.stringify(makeReport(form, clips, picked, note, a, title));
+    shareText(`rep-and-bowl-report-${form}.txt`, text).catch((e) => notify("The report wasn't sent", e instanceof Error ? e.message : 'Please try again.')); mark(picked);
+  };
+  if (!open) return marked
+    ? <Card tint="butter"><T b>You said this check was wrong, so your plan ignores it.</T><View style={{ flexDirection: 'row', gap: 20 }}><Btn kind="text" label="Send a report" onPress={() => setOpen(true)} /><Btn kind="text" label="Use it after all" onPress={() => { mark(undefined); setWrong([]); }} /></View></Card>
+    : <Btn kind="text" label={a ? 'This looks wrong' : 'I think this is wrong'} onPress={() => setOpen(true)} />;
+  return (
+    <Card>
+      <T s="head">{a ? 'What looks wrong?' : 'Tell us what happened'}</T>
+      {a && <View style={{ backgroundColor: C.wash, borderRadius: 24, padding: 10 }}><Pick multi options={options} value={wrong} onChange={setWrong} /></View>}
+      <TextInput accessibilityLabel={tr('What really happened')} multiline maxLength={500} value={note} onChangeText={setNote} placeholder={tr('What really happened? Such as: I did 8 reps, not 6.')} placeholderTextColor={C.soft} style={{ backgroundColor: C.wash, borderRadius: 20, padding: 16, minHeight: 84, fontSize: 17, ...font(FONT.body), color: C.ink, textAlignVertical: 'top' }} />
+      <Btn label="Send a report" onPress={send} />
+      {a && !marked && <Btn kind="line" label="Just ignore this check" onPress={() => { mark(wrong.length ? wrong : ['other']); setOpen(false); }} />}
+      <T s="small" c={C.soft}>{clips.length ? 'Send it to the person who shared this app with you. It holds your joint positions as numbers and your note. No video, picture or name.' : 'Send it to the person who shared this app with you. The movement itself is only kept until the app closes, so this report has the results and your note. To include it, check the video again.'}</T>
+      <Btn kind="text" label="Cancel" onPress={() => setOpen(false)} />
+    </Card>
   );
 }
 
@@ -140,6 +173,7 @@ export function Result({ a, onSecond, onDone }: { a: Analysis; onSecond?: () => 
         <T s="small">{def.limits}</T>
         {onSecond && a.unseen.length > 0 && <Btn label="Add a second angle" onPress={onSecond} />}
       </Card>
+      {!a.sample && <LooksWrong form={a.form} a={a} />}
       <View style={{ flexDirection: 'row', gap: 10 }}><Btn label="Done" onPress={onDone} style={{ flex: 1 }} /><Btn kind="danger" label="This hurt" onPress={markHurt} /></View>
     </View>
   );
