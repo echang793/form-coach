@@ -181,7 +181,7 @@ export function HipChart({ trace, from, width }: { trace: number[]; from?: numbe
   const path = (a: number, b: number) => trace.slice(a, b + 1).map((v, i) => `${i ? 'L' : 'M'}${x(a + i).toFixed(1)} ${y(v).toFixed(1)}`).join(''); const cut = from !== undefined ? Math.min(from, trace.length - 1) : trace.length - 1;
   return (
     <View accessible accessibilityLabel={from !== undefined ? `Chart: hips level until about ${from} seconds` : 'Chart: hips level the whole time'}><Svg width={width} height={h}>
-      <Rect x={0} y={y(0.08)} width={width} height={y(-0.045) - y(0.08)} rx={8} fill={C.mint} /><Path d={path(0, cut)} stroke={C.good} strokeWidth={4} fill="none" strokeLinejoin="round" strokeLinecap="round" />
+      <Rect x={0} y={y(0.08)} width={width} height={y(-0.02) - y(0.08)} rx={8} fill={C.mint} /><Path d={path(0, cut)} stroke={C.good} strokeWidth={4} fill="none" strokeLinejoin="round" strokeLinecap="round" />
       {from !== undefined && <><Path d={path(cut, trace.length - 1)} stroke={C.fix} strokeWidth={5} fill="none" strokeLinejoin="round" strokeLinecap="round" /><Circle cx={x(cut)} cy={y(trace[cut])} r={7} fill={C.fix} stroke={C.card} strokeWidth={3} /></>}
     </Svg></View>
   );

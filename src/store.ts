@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 import { EMPTY, parseState, State } from './coach/state';
+import { initFiles } from './files';
 
 const KEY = 'form-coach.state';
 let state: State = EMPTY;
@@ -20,6 +21,7 @@ export function update(f: (s: State) => State) {
   queue = queue.then(() => AsyncStorage.setItem(KEY, text)).catch(() => onError("Your last change couldn't be saved. Check that your phone has free storage."));
 }
 export async function load(): Promise<string | null> {
+  await initFiles();
   const text = await AsyncStorage.getItem(KEY);
   if (!text) return null;
   try {

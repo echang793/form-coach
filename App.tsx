@@ -5,7 +5,7 @@ import { Roboto_900Black } from '@expo-google-fonts/roboto/900Black';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import { ComponentRef, useEffect, useRef, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Pressable, ScrollView, Text, useColorScheme, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, useColorScheme, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { FormId } from './src/engine/types';
 import { Check } from './src/screens/Check';
@@ -13,7 +13,9 @@ import { Coach, Composer } from './src/screens/Coach';
 import { Onboarding, Profile } from './src/screens/Profile';
 import { Progress } from './src/screens/Progress';
 import { Today } from './src/screens/Today';
+import { notify } from './src/notify';
 import { load, setErrorHandler, useStore } from './src/store';
+import { Install, needsInstall } from './src/ui/Install';
 import { Btn, C, FONT, Icon, onToTop, T } from './src/ui/kit';
 import { setMode } from './src/ui/theme';
 
@@ -27,10 +29,11 @@ export default function App() {
   const [fonts, fontError] = useFonts({ Roboto_400Regular, Roboto_600SemiBold, Roboto_700Bold, Roboto_900Black });
   const [ready, setReady] = useState<'loading' | 'yes' | 'failed'>('loading');
   const [tab, setTab] = useState<Tab>('today');
+  const [install, setInstall] = useState(needsInstall);
   const [form, setForm] = useState<FormId | null>(null);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
-  const open = () => { setReady('loading'); load().then((m) => { if (m) Alert.alert('Starting fresh', m); setReady('yes'); }, () => setReady('failed')); };
-  useEffect(() => { onToTop(() => scroll.current?.scrollTo({ y: 0, animated: false })); setErrorHandler((m) => Alert.alert('Not saved', m)); open(); }, []);
+  const open = () => { setReady('loading'); load().then((m) => { if (m) notify('Starting fresh', m); setReady('yes'); }, () => setReady('failed')); };
+  useEffect(() => { onToTop(() => scroll.current?.scrollTo({ y: 0, animated: false })); setErrorHandler((m) => notify('Not saved', m)); open(); }, []);
   const picked = form ?? s.profile?.mains[0] ?? 'squat';
   const active = !!s.draft || !!s.finished; const onboarded = !!s.profile; const chatLength = s.chat.length;
   useEffect(() => { if (tab !== 'coach') scroll.current?.scrollTo({ y: 0, animated: false }); }, [tab, active, onboarded]);
@@ -39,6 +42,7 @@ export default function App() {
   const go = ready === 'yes' && (fonts || !!fontError);
   // Each moment of a workout has its own color: green for working, purple for resting, yellow for done.
   const ground = !go ? C.bg : !s.profile ? C.bg : tab !== 'today' ? C.bg : s.draft ? (s.draft.restUntil !== undefined ? C.lilac : C.mint) : s.finished ? C.butter : C.bg;
+  useEffect(() => { if (Platform.OS === 'web') document.body.style.backgroundColor = ground; });
   return (
     <SafeAreaProvider>
       <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
@@ -47,6 +51,7 @@ export default function App() {
           <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingBottom: 44, width: '100%', maxWidth: 520, alignSelf: 'center' }}>
             {ready === 'failed' ? <View style={{ gap: 16 }}><T s="title">Your data didn't open</T><T>Nothing was deleted. Try again, or restart the app.</T><Btn label="Try again" onPress={open} /></View>
               : !go ? null
+              : !s.profile && install ? <Install onSkip={() => setInstall(false)} />
               : !s.profile ? <Onboarding />
               : tab === 'today' ? <Today check={(f) => { setForm(f); setTab('check'); }} mode={mode} />
               : tab === 'check' ? <Check key={picked} form={picked} setForm={setForm} />

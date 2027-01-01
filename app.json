@@ -6,20 +6,38 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
-    "platforms": ["ios", "web"],
+    "platforms": [
+      "ios",
+      "web"
+    ],
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.example.formcoach",
-      "config": { "usesNonExemptEncryption": false }
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "plugins": [
       "expo-sharing",
-      ["expo-notifications", { "enableRemoteNotifications": false }],
-      ["expo-image-picker", {
-        "photosPermission": "Choose a workout video for a form check. The video stays on your phone.",
-        "cameraPermission": "Record a workout video for a form check. The video stays on your phone.",
-        "microphonePermission": "iPhone video recording includes sound. Form Coach does not use the sound."
-      }]
-    ]
+      [
+        "expo-notifications",
+        {
+          "enableRemoteNotifications": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Choose a workout video for a form check. The video stays on your phone.",
+          "cameraPermission": "Record a workout video for a form check. The video stays on your phone.",
+          "microphonePermission": "iPhone video recording includes sound. Form Coach does not use the sound."
+        }
+      ]
+    ],
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "name": "Form Coach"
+    }
   }
 }

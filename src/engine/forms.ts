@@ -78,8 +78,8 @@ export const workingArm = (p: Pose, b: Body): Side => ((forearm(p, 'l', b) ?? -9
 /** Forward or backward tilt of the torso in degrees, with a sign. */
 const tilt = (p: Pose) => { const s = mid(p, 'Sho'); const h = mid(p, 'Hip'); return s && h ? deg(Math.atan2(s.x - h.x, s.y - h.y)) : null; };
 const spread = (v: (number | null)[]) => { const n = v.filter((x) => x !== null); return n.length > 2 ? quantile(n, 0.95) - quantile(n, 0.05) : null; };
-/** The body line for planks: shoulders to feet, or to knees when the knees are on the floor. */
-export const plankEnd = (p: Pose) => { const k = mid(p, 'Kne'); const a = mid(p, 'Ank'); return a && k ? (k.y <= a.y ? k : a) : a ?? k; };
+/** The far end of the body line: the knees in a knee plank, otherwise the feet. When her hips sag her knees drop too, but her legs stay straight. */
+export const plankEnd = (p: Pose) => { const h = mid(p, 'Hip'); const k = mid(p, 'Kne'); const a = mid(p, 'Ank'); return a && k ? (k.y <= a.y && (!h || angle(h, k, a) < 165) ? k : a) : a ?? k; };
 export const hipLine = (p: Pose) => { const s = mid(p, 'Sho'); const h = mid(p, 'Hip'); const e = plankEnd(p); return s && h && e ? aboveLine(h, s, e) : null; };
 const pushupLine = (p: Pose) => { const s = mid(p, 'Sho'); const h = mid(p, 'Hip'); const k = mid(p, 'Kne'); return s && h && k ? aboveLine(h, s, k) : null; };
 
@@ -94,7 +94,8 @@ export const FORMS: Record<FormId, FormDef> = {
       {
         id: 'sag', label: 'Hips sagging', views: ['side'],
         value: ({ pose }) => { const v = hipLine(pose); return v === null ? null : -v; },
-        judge: over(0.045, 0.07), show: (v) => (v > 0.045 ? 'Hips below the line' : 'Hips held up'),
+        // On real people the hip joint sits a little above the line in a good plank, and a full sag only reaches about 0.08.
+        judge: over(0.02, 0.04), show: (v) => (v > 0.02 ? 'Hips below the line' : 'Hips held up'),
         good: 'Your hips stayed up.',
         cue: 'Squeeze your glutes and pull your ribs toward your hips. End the hold when your hips drop.',
         why: 'Once your hips sag, your lower back takes over from your abs. A shorter, solid hold is worth more.',

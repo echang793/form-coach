@@ -1,18 +1,16 @@
 import * as DocumentPicker from 'expo-document-picker';
 import { Directory, File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
-import { Platform } from 'react-native';
 
-const web = Platform.OS === 'web';
+/** Only the web version has to load anything first. */
+export async function initFiles() {}
 export const stillUri = (name: string) => new File(Paths.document, 'stills', name).uri;
 
 /** Failure here only leaves a temporary file behind, so it must not break the flow. */
 export function removeFile(uri: string) {
-  if (web) return;
   try { const f = new File(uri); if (f.exists) f.delete(); } catch (e) { console.warn('Could not remove file', e); }
 }
 export function removeAllStills() {
-  if (web) return;
   const d = new Directory(Paths.document, 'stills');
   if (d.exists) d.delete();
 }

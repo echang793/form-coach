@@ -9,6 +9,7 @@ import { canRemind, syncReminders } from '../reminders';
 import { exportBackup, pickBackup, removeAllStills } from '../files';
 import { getState, update, useStore } from '../store';
 import { Btn, C, Card, Face, FONT, Pick, Row, Scene, Step, T, Toggle } from '../ui/kit';
+import { notify } from '../notify';
 import { look, Skin, SKIN_NAMES } from '../ui/theme';
 import { ReactNode } from 'react';
 
@@ -48,8 +49,8 @@ export function Onboarding() {
   );
 }
 export const confirm = (title: string, body: string, yes: string, go: () => void) =>
-  Platform.OS === 'web' ? go() : Alert.alert(title, body, [{ text: 'Cancel', style: 'cancel' }, { text: yes, style: 'destructive', onPress: go }]);
-const fail = (title: string) => (e: unknown) => Alert.alert(title, e instanceof Error ? e.message : 'Please try again.');
+  Platform.OS === 'web' ? window.confirm(`${title}\n\n${body}`) && go() : Alert.alert(title, body, [{ text: 'Cancel', style: 'cancel' }, { text: yes, style: 'destructive', onPress: go }]);
+const fail = (title: string) => (e: unknown) => notify(title, e instanceof Error ? e.message : 'Please try again.');
 
 export function Profile() {
   const s = useStore();
@@ -69,7 +70,7 @@ export function Profile() {
         <Btn kind="line" label="Restore a backup" onPress={() => { pickBackup().then((t) => { if (!t) return; const next = parseState(t); confirm('Replace your current data?', 'Everything in the app now will be replaced by this backup.', 'Replace', () => { update(() => next); syncReminders(next.reminders).catch(fail("The reminders weren't set")); }); }).catch(fail("The backup wasn't restored")); }} />
         <Btn kind="danger" label="Delete everything" onPress={() => confirm('Delete everything?', 'This removes your profile, workouts, form checks and pictures. It cannot be undone.', 'Delete', () => { try { removeAllStills(); } catch (e) { fail("The pictures weren't deleted")(e); return; } syncReminders(null).catch(fail("The reminders weren't cleared")); update(() => EMPTY); })} />
       </Ask>
-      <Btn kind="text" label="iPhone settings" onPress={() => { void Linking.openSettings(); }} />
+      {Platform.OS !== 'web' && <Btn kind="text" label="iPhone settings" onPress={() => { void Linking.openSettings(); }} />}
     </View>
   );
 }
@@ -83,16 +84,16 @@ function Reminders() {
     syncReminders(reminders).then((x) => setDenied(x === 'denied')).catch(fail("The reminders weren't set"));
   };
   return (
-    <Ask q="Workout reminders" help={canRemind ? undefined : 'These work in the installed iPhone app. You can see the settings here.'}>
-      <Pick multi options={DAYS} value={(r?.days ?? []).map((d) => String(d) as keyof typeof DAYS)} onChange={(v) => set(v.length ? { hour: r?.hour ?? 17, minute: r?.minute ?? 0, days: v.map(Number).sort() } : null)} />
-      {r && <Step label="reminder time" by={15} min={0} max={1425} value={r.hour * 60 + r.minute} show={time} onChange={(m) => set({ ...r, hour: Math.floor(m / 60), minute: m % 60 })} />}
+    <Ask q="Workout reminders" help={canRemind ? undefined : "Reminders don't work in the web app. Set a repeating alarm in the Clock app instead."}>
+      {!canRemind ? null : <Pick multi options={DAYS} value={(r?.days ?? []).map((d) => String(d) as keyof typeof DAYS)} onChange={(v) => set(v.length ? { hour: r?.hour ?? 17, minute: r?.minute ?? 0, days: v.map(Number).sort() } : null)} />}
+      {canRemind && r && <Step label="reminder time" by={15} min={0} max={1425} value={r.hour * 60 + r.minute} show={time} onChange={(m) => set({ ...r, hour: Math.floor(m / 60), minute: m % 60 })} />}
       {denied && r && <T c={C.fix}>Notifications are off for Form Coach, so reminders can't appear. Turn them on in iPhone settings, then change a day here.</T>}
     </Ask>
   );
 }
 function OnlineCoach() {
   const s = useStore(); const set = (v: Partial<typeof s.online>) => update((o) => ({ ...o, online: { ...o.online, ...v } }));
-  if (!COACH_URL) return <Ask q="Online coach" help="Not set up in this version. The Coach tab uses the simple coach on your phone."><View /></Ask>;
+  if (!COACH_URL) return null;
   return (
     <Ask q="Online coach" help="Gives fuller answers using AI. When it's on, your chat messages, goals, workout history and form results go to a server and to Anthropic, the company behind the AI. Your name, videos, pictures and notes don't. Leave it off to keep chat on this phone.">
       <TextInput accessibilityLabel="Online coach code" value={s.online.code} onChangeText={(code) => set(code.trim() ? { code } : { code, on: false })} placeholder="Code you were given" placeholderTextColor={C.soft} autoCapitalize="none" autoCorrect={false} style={{ backgroundColor: C.wash, borderRadius: 24, paddingHorizontal: 20, minHeight: 56, fontSize: 16, fontFamily: FONT.body, color: C.ink }} />

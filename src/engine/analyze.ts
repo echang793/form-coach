@@ -3,7 +3,7 @@ import { dist, median, mid, quantile, toFrames } from './geometry';
 import { Analysis, CheckResult, ClipOutcome, ClipResult, FormId, Frame, JOINTS, Pose, RawClip, Status, Still, View } from './types';
 
 /** Raise this whenever a threshold or formula changes, so old results are not compared silently. */
-export const ENGINE_VERSION = 3;
+export const ENGINE_VERSION = 4;
 
 const NAMES = { Sho: 'shoulders', Elb: 'elbows', Wri: 'hands', Hip: 'hips', Kne: 'knees', Ank: 'feet' } as const;
 const no = (title: string, fix: string): ClipOutcome => ({ ok: false, title, fix });
@@ -120,6 +120,9 @@ function still(raw: RawClip, frame: Frame, clip: number, caption: string): Still
   return { clip, t: frame.t, aspect: raw.aspect, pose, caption };
 }
 
+/** Speeds are measured less exactly than positions, so they need more evidence. */
+const TIMING = ['tempo', 'hold', 'release'];
+
 type Moments = Partial<Record<Part, Rep[]>>;
 
 /** Judges every check at the right moment of every rep, then keeps only patterns that repeat. */
@@ -144,15 +147,14 @@ function judge(raw: RawClip, def: FormDef, view: View, moments: Moments, inSet: 
     const value = median(rows.map((r) => r.v));
     const bad = rows.filter((r) => c.judge(r.v) === 'fix');
     // One wobbly rep is not a pattern: correct only when it repeats.
-    const status: Status = bad.length >= Math.max(2, rows.length * 0.5) ? 'fix' : bad.length || c.judge(value) !== 'good' ? 'near' : 'good';
+    const status: Status = bad.length >= Math.max(2, rows.length * (TIMING.includes(c.id) ? 0.5 : 0.3)) ? 'fix' : bad.length || c.judge(value) !== 'good' ? 'near' : 'good';
     const pool = bad.length ? bad : rows;
     const middle = median(pool.map((r) => r.v));
     const example = pool.reduce((a, b) => (Math.abs(b.v - middle) < Math.abs(a.v - middle) ? b : a));
-    checks.push({ id: c.id, label: c.label, status, value, display: c.show(value), badReps: bad.map((r) => r.n), clip, t: inSet[example.at]!.t });
+    checks.push({ id: c.id, label: c.label, status, value, display: c.show(bad.length ? middle : value), badReps: bad.map((r) => r.n), clip, t: inSet[example.at]!.t });
   }
   return { checks, unseen, stills: pictures(raw, checks, inSet, clip, (c) => c.label) };
 }
-const TIMING = ['tempo', 'hold', 'release'];
 function pictures(raw: RawClip, checks: CheckResult[], frames: (Frame | null)[], clip: number, caption: (c: CheckResult) => string): Still[] {
   const fixes = checks.filter((c) => c.status === 'fix' && !TIMING.includes(c.id)).slice(0, 2);
   const shown = fixes.length ? fixes : checks.slice(0, 1);
@@ -199,7 +201,7 @@ function analyzeHold(raw: RawClip, def: FormDef, frames: Frame[], avoid: string[
     if (rows.length < 3) { unseen.push({ id: c.id, label: c.label, views: c.views }); continue; }
     const bad = rows.filter((r) => c.judge(r.v) === 'fix');
     const status: Status = bad.length >= Math.max(3, rows.length * 0.15) ? 'fix' : bad.length || c.judge(median(rows.map((r) => r.v))) !== 'good' ? 'near' : 'good';
-    const value = median((status === 'fix' ? bad : rows).map((r) => r.v));
+    const value = median((bad.length ? bad : rows).map((r) => r.v));
     const example = status === 'fix' ? bad[Math.floor(bad.length / 2)] : rows[Math.floor(rows.length / 2)];
     // The start of the first stretch of three bad seconds.
     const first = bad.find((r, i) => bad[i + 2]?.s === r.s + 2) ?? bad[0];

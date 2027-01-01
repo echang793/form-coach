@@ -2,7 +2,18 @@
 
 An iPhone app that measures exercise form from one video, plans workouts and tracks progress. It runs on the phone: no account and no video upload. An optional online coach is off unless you set it up (see `server/README.md`).
 
-## Install
+## Web app
+
+`npm run web:build` makes the web app in `dist/`. Any host that serves static files over https can run it, such as Cloudflare Pages (build command `npm run web:build`, output folder `dist`).
+
+- Videos are measured on the phone with Google's MediaPipe (`modules/pose-analyzer/index.web.ts`) and never uploaded. MediaPipe normally sends usage reports to Google. The page's security policy blocks every outside connection, so none leave.
+- On an iPhone, add it to the Home Screen before setting it up. Safari and the Home Screen app keep separate data.
+- It opens without a connection after the first visit. The form checker works offline after its first use (about 23 MB).
+- Reminders and the online coach don't work in the web app.
+
+`tests/real` holds joint positions from real exercise videos, so changes to the form rules are checked against real people.
+
+## iPhone app
 
 You need a Mac with Xcode, an iPhone and a cable.
 
