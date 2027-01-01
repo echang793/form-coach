@@ -5,7 +5,7 @@ import { addDays, Body, currentPlan, dayKey, daysBetween, Plan, targetFor, trend
 import { tr } from '../i18n';
 import { change, due, EVERY, fits, fromLength, hiddenProgress, lengthText, Measure, SAME, toLength } from '../coach/measure';
 import { update, useStore } from '../store';
-import { Btn, C, Card, Row, T, Trend } from '../ui/kit';
+import { Btn, C, Card, Fit, Row, T, Trend } from '../ui/kit';
 import { longDate, num, Num, shortDate, weightText } from '../ui/inputs';
 import { PlanCard, Stages } from './BodySetup';
 import { Care, WeighIn } from './Food';
@@ -25,7 +25,7 @@ function Chart({ b, plan, weights, width }: { b: Body; plan: Plan; weights: Weig
   );
 }
 /** Waist and hips, every two weeks at most. A tape shows change that a scale hides. */
-function Tape({ width }: { width: number }) {
+function Tape() {
   const s = useStore(); const units = s.profile!.units; const list = [...s.measures].sort((a, b) => a.date.localeCompare(b.date)); const last = list[list.length - 1]; const now = dayKey(new Date());
   const [open, setOpen] = useState(false); const [waist, setWaist] = useState<number | null>(null); const [hips, setHips] = useState<number | null>(null);
   const field = (label: string, v: number | null, set: (n: number | null) => void) => <Row><T b>{label}</T><Num bg={C.wash} label={label} unit={units === 'lb' ? 'inches' : 'centimeters'} value={v === null ? null : toLength(v, units)} onChange={(n) => set(n === null ? null : fromLength(n, units))} /></Row>;
@@ -37,7 +37,7 @@ function Tape({ width }: { width: number }) {
       <T s="head">Waist and hips</T>
       {(['waist', 'hips'] as const).map((part) => { const c = change(s, part); const name = part === 'waist' ? 'Your waist' : 'Your hips'; return c && <T key={part}>{Math.abs(c.cm) < SAME ? `${name}: about the same since ${shortDate(c.from)}.` : `${name}: ${lengthText(Math.abs(c.cm), units)} ${c.cm < 0 ? 'smaller' : 'bigger'} since ${shortDate(c.from)}.`}</T>; })}
       {hiddenProgress(s) && <View style={{ backgroundColor: C.mint, borderRadius: 20, padding: 14 }}><T b>The scale barely moved, but your waist did.</T><T>That can mean less fat and more muscle, so keep going.</T></View>}
-      {waists.length > 1 && <View accessible accessibilityLabel={tr('Chart of your waist')}><Trend points={waists} width={width - 36} minSpan={units === 'lb' ? 2 : 5} /></View>}
+      {waists.length > 1 && <View accessible accessibilityLabel={tr('Chart of your waist')}><Trend points={waists} minSpan={units === 'lb' ? 2 : 5} /></View>}
       {open ? <>
         {field('Waist size', waist, setWaist)}{field('Hip size', hips, setHips)}
         <T s="small" c={C.soft}>Waist: level with your belly button, after breathing out. Hips: around the widest part. Keep the tape snug, not tight.</T>
@@ -49,7 +49,7 @@ function Tape({ width }: { width: number }) {
     </Card>
   );
 }
-export function WeightView({ width }: { width: number }) {
+export function WeightView() {
   const s = useStore(); const b = s.body!; const p = s.profile!; const plan = currentPlan(s); const { care } = targetFor(s); const kg = trendKg(s); const w = week(s); const [all, setAll] = useState(false);
   const list = [...s.weights].sort((a, c) => c.date.localeCompare(a.date)); const gone = Math.abs(b.startKg - kg); const right = b.goalKg < b.startKg ? kg < b.startKg : kg > b.startKg;
   return (
@@ -57,14 +57,14 @@ export function WeightView({ width }: { width: number }) {
       <Card>
         <Row><T s="head">{weightText(kg, p.units, 10)}</T><T c={C.soft}>Goal: {weightText(b.goalKg, p.units)}</T></Row>
         <T>{plan.reached ? 'You reached your goal. Now the job is to hold it.' : gone < 0.2 ? 'This is your starting point.' : right ? `${weightText(gone, p.units, 10)} closer since you started.` : `${weightText(gone, p.units, 10)} the other way since you started. That's common early on.`}</T>
-        {plan.points.length > 1 && <><Chart b={b} plan={plan} weights={s.weights} width={width - 36} /><Row><T s="small" c={C.soft}>{shortDate(b.startDate)}</T><T s="small" c={C.soft}>{longDate(plan.finish)}</T></Row></>}
+        {plan.points.length > 1 && <><Fit>{(width) => <Chart b={b} plan={plan} weights={s.weights} width={width} />}</Fit><Row><T s="small" c={C.soft}>{shortDate(b.startDate)}</T><T s="small" c={C.soft}>{longDate(plan.finish)}</T></Row></>}
         <T s="small" c={C.soft}>The number is your average over the last week, because weight jumps around from day to day.</T>
       </Card>
       {care && <Care />}
       {!care && <PlanCard plan={plan} p={p} goalKg={b.goalKg} />}
       {!plan.onTime && !!plan.finish && <Card tint="butter"><T b>Your date has moved.</T><T>At a safe pace you'd now get there around {longDate(plan.finish)}, not {longDate(plan.asked)}.</T><Btn kind="line" label="Move my date" onPress={() => update((o) => ({ ...o, body: { ...o.body!, goalDate: plan.finish } }))} /></Card>}
       <Card><WeighIn units={p.units} /></Card>
-      {!care && <Tape width={width} />}
+      {!care && <Tape />}
       <Card><T s="head">Last 7 days</T><T>You logged food on {w.logged} of 7 days.</T><T c={C.soft}>{w.average === null ? "Mark a day as finished in your food log, and I'll show your average here." : `On days you finished, you ate about ${num(w.average)} calories on average.`}</T></Card>
       {plan.points.length > 1 && <Stages b={b} p={p} plan={plan} fold />}
       {list.length > 0 && <Card><T s="head">Weigh-ins</T>{list.slice(0, all ? undefined : 6).map((x) => <Row key={x.date}><T>{shortDate(x.date)}</T><T b style={{ flex: 1, textAlign: 'right' }}>{weightText(x.kg, p.units, 10)}</T><Btn kind="text" label="Delete" onPress={() => update((o) => ({ ...o, weights: o.weights.filter((y) => y.date !== x.date) }))} /></Row>)}{list.length > 6 && !all && <Btn kind="text" label="Show all" onPress={() => setAll(true)} />}</Card>}

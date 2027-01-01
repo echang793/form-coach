@@ -1,6 +1,6 @@
 import { tr } from '../i18n';
 import { ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { byId } from '../coach/library';
 import { lessonFor } from '../coach/teach';
@@ -17,7 +17,7 @@ const dwell = (text: string, slow: number) => Math.max(slow, text.split(' ').len
 
 /** Teaches one exercise the way a trainer would: step by step first, then the whole movement. */
 export function Lesson({ id, onClose, onCheck }: { id: string; onClose: () => void; onCheck?: (f: FormId) => void }) {
-  const s = useStore(); const still = useStill(); const { width } = useWindowDimensions(); const ex = byId(id); const form = ex ? ex.form : (id as FormId);
+  const s = useStore(); const still = useStill(); const ex = byId(id); const form = ex ? ex.form : (id as FormId);
   const lesson = lessonFor(id); const beats = useMemo(() => lessonBeats(id, lesson.steps.length), [id, lesson]); const wrong = wrongFor(id);
   const [mode, setMode] = useState<Mode>('guide'); const [step, setStep] = useState(0); const [slow, setSlow] = useState(false); const [t, setT] = useState(0);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null); const kind = kindOf(id); const len = repSeconds(id); const running = kind === 'hold' || kind === 'beat';
@@ -44,7 +44,6 @@ export function Lesson({ id, onClose, onCheck }: { id: string; onClose: () => vo
   const part = moveAt(id, t).part; const now = mode !== 'loop' ? step : running ? -1 : kind === 'round' ? part : [1, 2, 3, 0][part];
   const breath = now >= 0 ? beats[now]?.breath : undefined;
   const pick = (i: number) => { setMode('still'); setStep(i); hush(); if (s.voice) say(lesson.steps[i]); const b = beats[i]; setT(running ? 0 : i === 0 && kind !== 'round' ? b.to - 0.01 : b.from + (b.to - b.from) * 0.8); };
-  const w = Math.min(width, 520) - 40;
   return (
     <Modal visible animationType="slide" onRequestClose={onClose}>
       <SafeAreaProvider><SafeAreaView style={{ flex: 1, backgroundColor: C.sky }} edges={['top']}>
@@ -72,7 +71,7 @@ export function Lesson({ id, onClose, onCheck }: { id: string; onClose: () => vo
           <Card><T s="head">Common mistakes</T>
             {lesson.mistakes.map((m, i) => { const pic = wrong.find((x) => x.at === i); return (
               <View key={m.wrong} style={{ gap: 8, paddingTop: i ? 10 : 0 }}>
-                {pic && <Versus id={id} wrong={pic.draw} right={pic.right} width={w - 36} />}
+                {pic && <Versus id={id} wrong={pic.draw} right={pic.right} />}
                 <Row style={{ justifyContent: 'flex-start', alignItems: 'flex-start' }}><View style={{ paddingTop: 2 }}><Icon name="close" color={C.fix} size={20} w={3} /></View><T b style={{ flex: 1 }}>{m.wrong}</T></Row>
                 <Row style={{ justifyContent: 'flex-start', alignItems: 'flex-start' }}><View style={{ paddingTop: 2 }}><Icon name="tick" color={C.good} size={20} w={3} /></View><T style={{ flex: 1 }}>{m.fix}</T></Row>
               </View>); })}

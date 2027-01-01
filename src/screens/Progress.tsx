@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
-import { useWindowDimensions, View } from 'react-native';
+import { View } from 'react-native';
 import { amount } from '../coach/feedback';
 import { byId } from '../coach/library';
 import { ENGINE_VERSION } from '../engine/analyze';
 import { FORMS } from '../engine/forms';
 import { Analysis, FormId } from '../engine/types';
 import { update, useStore } from '../store';
-import { Btn, C, Card, Meter, Pick, Row, Rule, Scene, scrollToTop, Seg, Step, StillView, T, Tint, Trend, when } from '../ui/kit';
+import { Btn, C, Card, Fit, Meter, Pick, Row, Rule, Scene, scrollToTop, Seg, Step, StillView, T, Tint, Trend, when } from '../ui/kit';
 import { LYING } from '../ui/moves';
 import { ShareCard } from '../ui/Share';
 import { BestRow, Thumb } from './Today';
@@ -18,7 +18,7 @@ import { Workout } from '../coach/state';
 import { bests, showBest } from '../coach/records';
 
 export function Progress({ goCheck }: { goCheck: () => void }) {
-  const s = useStore(); const { width } = useWindowDimensions(); const w = Math.min(width, 520) - 40;
+  const s = useStore();
   const mine = [...s.analyses].sort((a, b) => a.date.localeCompare(b.date));
   const forms = [...new Set(mine.map((a) => a.form))];
   const [picked, setPicked] = useState<FormId | null>(null);
@@ -39,17 +39,17 @@ export function Progress({ goCheck }: { goCheck: () => void }) {
     <View style={{ gap: 16 }}>
       <T s="title">Progress</T>
       <Seg options={(s.body ? { weight: 'Weight', goals: 'Goals', form: 'Form', workouts: 'Workouts' } : { goals: 'Goals', form: 'Form', workouts: 'Workouts' }) as Record<typeof view, string>} value={view} onChange={setView} />
-      {view === 'weight' && s.body && <WeightView width={w} />}
+      {view === 'weight' && s.body && <WeightView />}
       {view === 'goals' && <><PullupPlan /><Goals /></>}
       {view === 'workouts' && <History />}
       {view === 'form' && (!now ? <View style={{ gap: 16 }}><Scene form="plank" tint="peach" height={200} /><T s="lead">Your first form check will show up here. After two, you can compare them side by side.</T><Btn label="Check my form" onPress={goCheck} /></View> : <>
         {forms.length > 1 && <Pick options={Object.fromEntries(forms.map((f) => [f, FORMS[f].name])) as Record<FormId, string>} value={[form]} onChange={([f]) => setPicked(f)} />}
         {list.length > 1 && start.stills[0] && now.stills[0] && <Card>
           <T s="head">First and latest</T>
-          <View style={{ flexDirection: 'row', gap: 10 }}>{[start, now].map((a, i) => <View key={a.id} style={{ gap: 6 }}><StillView still={a.stills[0]} form={a.form} width={(w - 46) / 2} height={(w - 46) * (LYING.includes(a.form) ? 0.34 : 0.6)} tint={i ? 'mint' : 'peach'} /><T s="small" c={C.soft}>{when(a.date)}</T></View>)}</View>
+          <Fit>{(w) => <View style={{ flexDirection: 'row', gap: 10 }}>{[start, now].map((a, i) => <View key={a.id} style={{ gap: 6 }}><StillView still={a.stills[0]} form={a.form} width={(w - 10) / 2} height={(w - 10) * (LYING.includes(a.form) ? 0.34 : 0.6)} tint={i ? 'mint' : 'peach'} /><T s="small" c={C.soft}>{when(a.date)}</T></View>)}</View>}</Fit>
         </Card>}
         {better.length > 0 && <Card tint="mint"><T s="head">You fixed this</T>{better.map((c) => <T key={c.id}>{c.label}: {c.display}</T>)}<ShareCard label="Share this progress" spec={{ title: 'Better form', figure: form, stats: [{ big: String(sure.length), small: 'form checks' }], heading: FORMS[form].name, lines: better.map((c) => `${c.label}: ${c.display}`) }} /></Card>}
-        {list.filter((a) => a.hold).length > 1 && <Card><T s="head">Time held</T><T c={C.soft}>Was: {list[0].hold} seconds. Now: {now.hold} seconds.</T><Trend points={list.map((a) => a.hold ?? 0)} width={w - 36} minSpan={20} /></Card>}
+        {list.filter((a) => a.hold).length > 1 && <Card><T s="head">Time held</T><T c={C.soft}>Was: {list[0].hold} seconds. Now: {now.hold} seconds.</T><Trend points={list.map((a) => a.hold ?? 0)} minSpan={20} /></Card>}
         {FORMS[form].checks.map((c) => {
           const rows = list.filter((a) => a.engine === ENGINE_VERSION).flatMap((a) => a.checks.filter((x) => x.id === c.id));
           if (!rows.length) return null;
@@ -58,7 +58,7 @@ export function Progress({ goCheck }: { goCheck: () => void }) {
             <Card key={c.id}>
               <T s="lead" b>{c.label}</T>
               <T c={C.soft}>{rows.length > 1 ? `Was: ${a.display}. Now: ${b.display}.` : b.display}</T>
-              {rows.length > 2 && <Trend points={rows.map((r) => r.value)} width={w - 36} minSpan={c.id === 'tempo' || c.id === 'hold' ? 1.5 : Math.abs(rows[0].value) > 3 || Math.abs(b.value) > 3 ? 25 : 0.4} />}
+              {rows.length > 2 && <Trend points={rows.map((r) => r.value)} minSpan={c.id === 'tempo' || c.id === 'hold' ? 1.5 : Math.abs(rows[0].value) > 3 || Math.abs(b.value) > 3 ? 25 : 0.4} />}
             </Card>
           );
         })}
@@ -66,7 +66,7 @@ export function Progress({ goCheck }: { goCheck: () => void }) {
         {[...list].reverse().map((a) => { const n = a.checks.filter((c) => c.status === 'fix').length; return (
           <Row key={a.id}><View style={{ flex: 1 }}><T b>{when(a.date)}</T><T s="small" c={C.soft}>{amount(a)}, {n ? `${n} to work on` : 'no corrections'}</T></View><Btn kind="text" label="Open" onPress={() => setOpen(a)} /><Btn kind="text" label="Delete" onPress={() => confirm('Delete this form check?', 'Its pictures are deleted too.', 'Delete', () => removeAnalysis(a))} /></Row>); })}</Card>
       </>)}
-      {view === 'workouts' && lifts.length > 0 && <Card><T s="head">Weights</T>{lifts.map((l) => <View key={l.id} style={{ gap: 6 }}><Row><T b>{byId(l.id)?.name}</T><T>{l.tops[0]} to {l.tops[l.tops.length - 1]} {s.profile!.units}</T></Row><Trend points={l.tops} width={w - 36} height={60} minSpan={10} /></View>)}</Card>}
+      {view === 'workouts' && lifts.length > 0 && <Card><T s="head">Weights</T>{lifts.map((l) => <View key={l.id} style={{ gap: 6 }}><Row><T b>{byId(l.id)?.name}</T><T>{l.tops[0]} to {l.tops[l.tops.length - 1]} {s.profile!.units}</T></Row><Trend points={l.tops} height={60} minSpan={10} /></View>)}</Card>}
     </View>
   );
 }

@@ -1,6 +1,6 @@
 import { useKeepAwake } from 'expo-keep-awake';
 import { useEffect, useRef, useState } from 'react';
-import { TextInput, useWindowDimensions, View } from 'react-native';
+import { TextInput, View } from 'react-native';
 import { analyzeVideo, canAnalyze, cancelAnalysis, clipsOf, forgetClip, getVideo, keepClip } from '../capture';
 import { amount, feedback } from '../coach/feedback';
 import { forForm, hurtBy } from '../coach/library';
@@ -14,7 +14,7 @@ import { tr } from '../i18n';
 import { notify } from '../notify';
 import { newId, update, useStore } from '../store';
 import { Lesson } from './Lesson';
-import { Btn, C, Card, FONT, font, HipChart, Icon, IconBtn, Pick, Row, Scene, scrollToTop, StillView, T } from '../ui/kit';
+import { Btn, Fit, C, Card, FONT, font, HipChart, Icon, IconBtn, Pick, Row, Scene, scrollToTop, StillView, T } from '../ui/kit';
 import { LYING } from '../ui/moves';
 
 type Stage = { at: 'setup' } | { at: 'working' } | { at: 'problem'; title: string; fix: string } | { at: 'result'; id: string } | { at: 'sample'; a: Analysis };
@@ -130,7 +130,7 @@ function LooksWrong({ form, a, title }: { form: FormId; a?: Analysis; title?: st
 }
 
 export function Result({ a, onSecond, onDone }: { a: Analysis; onSecond?: () => void; onDone: () => void }) {
-  const s = useStore(); const { width } = useWindowDimensions();
+  const s = useStore();
   const [hurt, setHurt] = useState(!!a.hurt);
   const f = feedback(a, s.profile!.tone); const def = FORMS[a.form];
   const pictureFor = (id: string, clip: number, t: number) => a.stills.find((x) => x.clip === clip && x.t === t) ?? null;
@@ -149,18 +149,18 @@ export function Result({ a, onSecond, onDone }: { a: Analysis; onSecond?: () => 
       <Btn label="Done" onPress={onDone} />
     </View>
   );
-  const w = Math.min(width, 520) - 40; const main = f.fixes[0]; const plankBreak = a.checks.find((c) => (c.id === 'sag' || c.id === 'pike') && c.from !== undefined);
+  const main = f.fixes[0]; const plankBreak = a.checks.find((c) => (c.id === 'sag' || c.id === 'pike') && c.from !== undefined);
   const shown = main ? pictureFor(main.check.id, main.check.clip, main.check.t) ?? a.stills[0] : a.stills[0];
   const good = a.checks.filter((c) => c.status === 'good');
   return (
     <View style={{ gap: 16 }}>
       <Row><IconBtn name="back" label="Back" onPress={onDone} /><T b>{def.name}, {amount(a)}</T></Row>
       {a.sample && <Card tint="butter" style={{ paddingVertical: 12 }}><T b>Sample only. This isn't a real person, and it isn't saved.</T></Card>}
-      {shown && <StillView still={shown} form={a.form} hot={main?.check.id} width={w} tint={main ? 'peach' : 'mint'} />}
+      {shown && <Fit>{(w) => <StillView still={shown} form={a.form} hot={main?.check.id} width={w} tint={main ? 'peach' : 'mint'} />}</Fit>}
       <View style={{ gap: 6 }}><T s="title">{main ? main.title : f.headline}</T><T s="lead">{main ? main.cue : f.good ?? 'Nothing stood out. Keep it up.'}</T>{main?.why && <T c={C.soft}>{main.why}</T>}</View>
-      {a.trace && a.trace.length > 4 && <Card><Row><T b>Hip height</T>{plankBreak && <T b c={C.fix}>Changed at {plankBreak.from! < 2 ? 'the start' : `${plankBreak.from} seconds`}</T>}</Row><HipChart trace={a.trace} from={plankBreak?.from} width={w - 36} /></Card>}
+      {a.trace && a.trace.length > 4 && <Card><Row><T b>Hip height</T>{plankBreak && <T b c={C.fix}>Changed at {plankBreak.from! < 2 ? 'the start' : `${plankBreak.from} seconds`}</T>}</Row><HipChart trace={a.trace} from={plankBreak?.from} /></Card>}
       {f.fixes.slice(1).map((x) => { const pic = pictureFor(x.check.id, x.check.clip, x.check.t); return (
-        <Card key={x.check.id}><T s="head">{x.title}</T>{pic && <StillView still={pic} form={a.form} hot={x.check.id} width={w - 36} />}<T>{x.cue}</T>{x.why && <T c={C.soft}>{x.why}</T>}</Card>); })}
+        <Card key={x.check.id}><T s="head">{x.title}</T>{pic && <Fit>{(w) => <StillView still={pic} form={a.form} hot={x.check.id} width={w} />}</Fit>}<T>{x.cue}</T>{x.why && <T c={C.soft}>{x.why}</T>}</Card>); })}
       {good.length > 0 && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{good.map((c) => <View key={c.id} style={{ flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: C.mint, borderRadius: 22, paddingHorizontal: 16, minHeight: 44 }}><Icon name="tick" color={C.good} size={18} w={3} /><T b>{c.display}</T></View>)}</View>}
       <Card>
         <T s="head">What I measured</T>

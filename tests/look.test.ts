@@ -1,3 +1,5 @@
+// @ts-expect-error The app itself has no Node types.
+import { readFileSync } from 'fs';
 import { LIBRARY as LIB0 } from '../src/coach/library';
 import { EMPTY, parseState } from '../src/coach/state';
 import { probe as probe0 } from '../src/ui/figure';
@@ -57,4 +59,8 @@ describe('the two figures', () => {
     for (const e of LIB0) for (let t = 0; t < secs0(e.id); t += 0.2) { const at = phase0(e.id, t); probe0.joints = null; draw0(e.id, at, her); const a = JSON.stringify(probe0.joints); probe0.joints = null; draw0(e.id, at, him); expect(JSON.stringify(probe0.joints), e.id).toBe(a); }
   });
   it('the choice is saved, and older data keeps the woman', () => { expect(parseState(JSON.stringify({ ...EMPTY, figure: 'man' })).figure).toBe('man'); const { figure: _, ...old } = EMPTY; expect(parseState(JSON.stringify(old)).figure).toBe('woman'); });
+});
+
+it('charts and pictures size themselves from their own box, never from the window', () => {
+  for (const f of ['Progress', 'Weight', 'Check', 'Lesson', 'Food', 'Today']) expect(readFileSync(`src/screens/${f}.tsx`, 'utf8'), f).not.toMatch(/useWindowDimensions|Dimensions\.get/);
 });

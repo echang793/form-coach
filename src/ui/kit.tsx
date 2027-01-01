@@ -158,7 +158,8 @@ export function Scene({ form, tint, height: asked = 260, moving = true, side, ba
 }
 
 /** The mistake on the left and the right way on the right, from the same view. */
-export function Versus({ id, wrong, right, width }: { id: string; wrong: (c: Look) => Node[]; right: number; width: number }) {
+export const Versus = (p: { id: string; wrong: (c: Look) => Node[]; right: number }) => <Fit>{(width) => <Pair {...p} width={width} />}</Fit>;
+function Pair({ id, wrong, right, width }: { id: string; wrong: (c: Look) => Node[]; right: number; width: number }) {
   const c = useLook(); const b = VIEW[id] ?? moveBox(id); const w = (width - 10) / 2; const h = Math.min(190, Math.max(96, (w * b[3]) / b[2]));
   const cell = (nodes: Node[], good: boolean) => (
     <View accessible accessibilityLabel={tr(good ? 'Drawing: do this' : 'Drawing: not this')} style={{ width: w, borderRadius: 20, backgroundColor: good ? C.mint : C.peach, overflow: 'hidden' }}>
@@ -207,8 +208,14 @@ export function StillView({ still, form, hot, width, height, tint = 'peach' }: {
   );
 }
 
+/** Hands its real width to what it holds. The window can be wider than the box, so charts and pictures never size themselves from the window. */
+export function Fit({ children }: { children: (width: number) => ReactNode }) {
+  const [w, setW] = useState(0);
+  return <View onLayout={(e) => setW(Math.floor(e.nativeEvent.layout.width))} style={{ alignSelf: 'stretch', minWidth: 0 }}>{w > 0 && children(w)}</View>;
+}
 /** Hip position through a plank, with the part that broke down in a second color. */
-export function HipChart({ trace, from, width }: { trace: number[]; from?: number; width: number }) {
+export const HipChart = (p: { trace: number[]; from?: number }) => <Fit>{(width) => <HipLine {...p} width={width} />}</Fit>;
+function HipLine({ trace, from, width }: { trace: number[]; from?: number; width: number }) {
   const h = 104; const lo = Math.min(-0.16, ...trace); const hi = Math.max(0.14, ...trace); const x = (i: number) => 4 + (i / Math.max(1, trace.length - 1)) * (width - 8); const y = (v: number) => 6 + ((hi - v) / (hi - lo)) * (h - 12);
   const path = (a: number, b: number) => trace.slice(a, b + 1).map((v, i) => `${i ? 'L' : 'M'}${x(a + i).toFixed(1)} ${y(v).toFixed(1)}`).join(''); const cut = from !== undefined ? Math.min(from, trace.length - 1) : trace.length - 1;
   return (
@@ -219,7 +226,8 @@ export function HipChart({ trace, from, width }: { trace: number[]; from?: numbe
   );
 }
 /** `minSpan` stops tiny changes from looking like big ones. */
-export function Trend({ points, height = 90, width, minSpan }: { points: number[]; height?: number; width: number; minSpan: number }) {
+export const Trend = (p: { points: number[]; height?: number; minSpan: number }) => <Fit>{(width) => <TrendLine {...p} width={width} />}</Fit>;
+function TrendLine({ points, height = 90, width, minSpan }: { points: number[]; height?: number; width: number; minSpan: number }) {
   const [a0, b0] = [Math.min(...points), Math.max(...points)]; const span = Math.max(b0 - a0, minSpan); const lo = (a0 + b0 - span) / 2; const pad = 9;
   const at = (v: number, i: number) => [pad + (i * (width - pad * 2)) / Math.max(1, points.length - 1), height - pad - ((v - lo) / span) * (height - pad * 2)];
   return (
