@@ -29,10 +29,10 @@ export function toRow(t: number, marks: Mark[] | undefined): number[] {
 }
 
 /** Full address of one of the app's own files, wherever the app is hosted. */
-const here = (path: string) => new URL(path, document.baseURI).href;
+export const here = (path: string) => new URL(path, document.baseURI).href;
 /** The library is large, so it loads only when she checks a video. */
 let vision: Promise<Vision> | null = null;
-function loadVision(): Promise<Vision> {
+export function loadVision(): Promise<Vision> {
   vision ??= new Promise<Vision>((ok, no) => {
     const s = document.createElement('script'); s.type = 'module'; s.src = here('pose/load.js');
     s.onerror = () => no(new Error("The form checker didn't load. Check your connection and try again."));

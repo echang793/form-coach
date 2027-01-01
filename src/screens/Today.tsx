@@ -12,6 +12,7 @@ import { newId, update, useStore } from '../store';
 import { Btn, C, Card, Figure, Icon, IconBtn, Row, Scene, scrollToTop, T, Tint, font } from '../ui/kit';
 import { Mode } from '../ui/theme';
 import { Active } from './Active';
+import { Food, FoodCard } from './Food';
 import { emptyRoutine, RoutineEditor } from './Routines';
 
 export const amountOf = (id: string, n: number) => amountText(byId(id), n);
@@ -40,12 +41,13 @@ function Week({ workouts, onTint }: { workouts: Workout[]; onTint?: boolean }) {
 const hello = () => { const h = new Date().getHours(); return h < 12 ? 'Morning' : h < 18 ? 'Afternoon' : 'Evening'; };
 
 export function Today({ check, mode }: { check: (f: FormId) => void; mode: Mode }) {
-  const s = useStore(); const [editing, setEditing] = useState<Routine | null>(null); const [mine, setMine] = useState(false);
-  useEffect(scrollToTop, [mine]);
+  const s = useStore(); const [editing, setEditing] = useState<Routine | null>(null); const [mine, setMine] = useState(false); const [food, setFood] = useState(false);
+  useEffect(scrollToTop, [mine, food]);
   if (s.draft) return <Active check={check} />;
   const done = s.workouts.find((w) => w.id === s.finished);
   if (editing) return <RoutineEditor start={editing} onClose={() => setEditing(null)} />;
   if (done) return <Summary w={done} onSave={setEditing} />;
+  if (food && s.body) return <Food onClose={() => setFood(false)} />;
   const n = nextSession(s); const p = s.profile!;
   const start = (n: Session) => update((o) => ({
     ...o, draft: {
@@ -83,6 +85,7 @@ export function Today({ check, mode }: { check: (f: FormId) => void; mode: Mode 
         <View style={{ position: 'absolute', left: 18, bottom: 18 }}><Btn big label="Start" onPress={() => start(n)} style={{ paddingHorizontal: 40 }} /></View>
       </Scene>
       <T c={C.soft}>{n.note}</T>
+      {s.body && <FoodCard open={() => setFood(true)} />}
       {n.items.length > 0 && <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ paddingHorizontal: 20, gap: 10 }}>
         {n.items.map((i, k) => (
           <View key={i.ex.id} style={{ width: 144, backgroundColor: C[TINTS[k % 5]], borderRadius: 28, padding: 14, gap: 8 }}>

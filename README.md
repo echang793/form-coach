@@ -80,3 +80,9 @@ The remaining exercises follow common coaching practice and have not been checke
 ## Chinese
 
 The app is written, saved and tested in English. `src/i18n` turns it into Simplified Chinese when it is shown, so old workouts and form checks switch language too. Fixed phrases are in `zh.json` and phrases with numbers or names in them are in `index.ts`. `tests/i18n.test.ts` fails when new text has no Chinese. The translation has not been reviewed by a native-speaking trainer.
+
+## Food and weight
+
+This part is optional and off unless it is chosen in setup or Profile. `src/coach/body.ts` has the maths: Mifflin-St Jeor for resting use, a quarter of daily use as the largest cut, at most 1% of body weight or 2 lb a week, never under 1,200 (women) or 1,500 (men) calories a day, and goal weights from BMI 18.5 to 30. It is not offered under 18 or after a yes to the health question, and it stops asking for less when logged eating is far too low or weight falls too fast.
+
+`src/food` reads meals typed in English or Chinese. Calories come from USDA FoodData Central (survey foods, 2024, public domain). Entries marked `est` are not in that list and use typical values. Photos are matched on the phone by Google's AIY food model (Apache 2.0, `public/pose/food.tflite`). It can only suggest a dish. On a sample of Food-101 photos it was confident about roughly a third of them, and about five in six of those were right.

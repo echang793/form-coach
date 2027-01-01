@@ -1,4 +1,5 @@
 import { Analysis, FormId } from '../engine/types';
+import type { Body, Meal, Weigh } from './body';
 import { Avoid, Equip } from './library';
 
 export type Goal = 'strength' | 'muscle' | 'fitness' | 'mobility' | 'endurance';
@@ -37,6 +38,12 @@ export type State = {
   routines: Routine[];
   /** The week (its Monday) whose recap was dismissed. */
   recapSeen: string | null;
+  /** Weight plan. Null when she only wants workouts and form checks. */
+  body: Body | null;
+  weights: Weigh[];
+  meals: Meal[];
+  /** Days she marked as fully logged, such as 2026-12-31. */
+  closed: string[];
   voice: boolean;
   theme: 'auto' | 'light' | 'dark';
   /** Null follows the phone until she picks one. */
@@ -50,9 +57,9 @@ export type State = {
 };
 export type PullStep = 'hang' | 'lower' | 'help' | 'full';
 export type Routine = { id: string; name: string; items: { id: string; sets: number; reps: number }[] };
-export const EMPTY: State = { v: 1, profile: null, workouts: [], analyses: [], chat: [], swaps: {}, paused: {}, draft: null, targets: {}, finished: null, pullup: null, routines: [], recapSeen: null, voice: true, theme: 'auto', lang: null, skin: 'pale', reminders: null, online: { on: false, code: '' } };
+export const EMPTY: State = { v: 1, profile: null, workouts: [], analyses: [], chat: [], swaps: {}, paused: {}, draft: null, targets: {}, finished: null, pullup: null, routines: [], recapSeen: null, body: null, weights: [], meals: [], closed: [], voice: true, theme: 'auto', lang: null, skin: 'pale', reminders: null, online: { on: false, code: '' } };
 
-export const GOALS: Record<Goal, string> = { strength: 'Get stronger', muscle: 'Build muscle', fitness: 'Feel fitter', mobility: 'Move better', endurance: 'Go longer' };
+export const GOALS: Record<Goal, string> = { strength: 'Get stronger', muscle: 'Build muscle', fitness: 'Feel fitter', mobility: 'Move better', endurance: 'Improve cardio' };
 export const ACTIVITIES: Record<Activity, string> = { run: 'Running', yoga: 'Yoga', pilates: 'Pilates' };
 export const AVOIDS: Record<Avoid, string> = { deepKnee: 'Deep knee bending', hinge: 'Loaded bending over', overhead: 'Reaching overhead', wrists: 'Weight on wrists', impact: 'Jumping', floor: 'Getting on the floor' };
 export const EQUIPS: Record<Equip, string> = { dumbbells: 'Dumbbells', bands: 'Bands', bench: 'Bench', bar: 'Pull-up bar', station: 'Leg raise station', gym: 'Gym machines' };
@@ -68,5 +75,5 @@ export function parseState(text: string): State {
     throw new Error('This backup is damaged.');
   }
   if (s.profile && !list(s.profile.mains)) s.profile.mains = []; // saved before main exercises existed
-  return { ...EMPTY, ...s, swaps: s.swaps ?? {}, paused: s.paused ?? {}, targets: s.targets ?? {}, finished: null, lang: s.lang === 'en' || s.lang === 'zh' ? s.lang : null, routines: list(s.routines) ? s.routines.filter((r: Routine) => r && r.id && list(r.items)) : [], online: { ...EMPTY.online, ...s.online } };
+  return { ...EMPTY, ...s, swaps: s.swaps ?? {}, paused: s.paused ?? {}, targets: s.targets ?? {}, finished: null, body: s.body && typeof s.body.cm === 'number' && typeof s.body.goalKg === 'number' ? s.body : null, weights: list(s.weights) ? s.weights.filter((w: Weigh) => w && typeof w.kg === 'number' && w.date) : [], meals: list(s.meals) ? s.meals.filter((m: Meal) => m && m.date && list(m.items)) : [], closed: list(s.closed) ? s.closed : [], lang: s.lang === 'en' || s.lang === 'zh' ? s.lang : null, routines: list(s.routines) ? s.routines.filter((r: Routine) => r && r.id && list(r.items)) : [], online: { ...EMPTY.online, ...s.online } };
 }

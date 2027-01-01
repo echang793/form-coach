@@ -1,0 +1,100 @@
+import { useEffect, useState } from 'react';
+import { TextInput, View } from 'react-native';
+import { addDays, Ate, day, dayKey, floorFor, mealKcal, targetFor, trendKg, daysBetween } from '../coach/body';
+import { foodById, foodName, ate, portion, readMeal, stepOf, withGrams } from '../food';
+import { canPhoto, Guess, guessFood, pickPhoto } from '../food/photo';
+import { getLang, tr } from '../i18n';
+import { newId, update, useStore } from '../store';
+import { Btn, C, Card, FONT, font, IconBtn, Meter, Row, scrollToTop, T } from '../ui/kit';
+import { longDate, num, Num, shortDate, WeightField, weightText } from '../ui/inputs';
+
+/** Help for anyone whose eating looks far too low. */
+export const Care = () => <Card tint="butter"><T b>You're eating or losing faster than is good for you, so I've stopped asking you to cut back.</T><T>If some meals weren't logged, add them and this goes away. If eating has become hard or stressful, please talk to a doctor or someone you trust. In the US, the National Alliance for Eating Disorders helpline is 866-662-1235, on weekdays.</T></Card>;
+
+/** A short look at today's food, for the Today screen. */
+export function FoodCard({ open }: { open: () => void }) {
+  const s = useStore(); const p = s.profile!; const d = day(s, dayKey(new Date())); const { target, care } = targetFor(s);
+  const last = [...s.weights].sort((a, b) => b.date.localeCompare(a.date))[0]; const due = !last || daysBetween(last.date, dayKey(new Date())) >= 3;
+  return (
+    <Card>
+      <Row><T s="head">Food today</T><T b>{num(d.eaten)} of {num(target)} cal</T></Row>
+      <Meter value={d.eaten} of={target} label={tr('Calories today')} tint="sky" color={C.primary} />
+      {care && <Care />}
+      <Btn kind={d.eaten ? 'line' : 'main'} label={d.closed ? 'See your food log' : 'Log what you ate'} onPress={open} />
+      {due && <WeighIn units={p.units} />}
+    </Card>
+  );
+}
+export function WeighIn({ units }: { units: 'lb' | 'kg' }) {
+  const s = useStore(); const [kg, setKg] = useState<number | null>(null); const ok = kg !== null && kg >= 30 && kg <= 300; const odd = ok && Math.abs(kg! - trendKg(s)) > Math.max(5, trendKg(s) * 0.08); const [sure, setSure] = useState(false);
+  const save = () => { if (odd && !sure) { setSure(true); return; } const today = dayKey(new Date()); update((o) => ({ ...o, weights: [...o.weights.filter((w) => w.date !== today), { date: today, kg: kg! }] })); setKg(null); setSure(false); };
+  return (
+    <View style={{ gap: 8 }}>
+      <T b>Weigh in</T>
+      <Row style={{ justifyContent: 'flex-start' }}><WeightField bg={C.wash} label="Weight today" kg={kg} units={units} onChange={(v) => { setKg(v); setSure(false); }} /><Btn kind="line" label="Save" disabled={!ok} onPress={save} style={{ marginLeft: 'auto' }} /></Row>
+      {odd && sure && <T s="small" c={C.fix}>That's a big change from {weightText(trendKg(s), units, 10)}. If it's right, tap Save again.</T>}
+      <T s="small" c={C.soft}>Mornings before breakfast are the most consistent.</T>
+    </View>
+  );
+}
+
+export function Food({ onClose }: { onClose: () => void }) {
+  const s = useStore(); const today = dayKey(new Date()); const [key, setKey] = useState(today);
+  const [text, setText] = useState(''); const [items, setItems] = useState<Ate[]>([]); const [unknown, setUnknown] = useState<{ name: string; kcal: number | null }[]>([]); const [tried, setTried] = useState(false);
+  const [photo, setPhoto] = useState<'idle' | 'busy' | 'asked'>('idle'); const [guesses, setGuesses] = useState<Guess[]>([]); const [error, setError] = useState('');
+  useEffect(scrollToTop, []);
+  const d = day(s, key); const { target, care, plan } = targetFor(s); const meals = s.meals.filter((m) => dayKey(m.date) === key); const left = target - d.eaten;
+  const estimate = () => { const r = readMeal(text); setItems([...items, ...r.items]); setUnknown([...unknown, ...r.unknown.map((name) => ({ name, kcal: null }))]); setTried(true); if (r.items.length || r.unknown.length) setText(''); };
+  const shoot = async () => {
+    setError(''); let f: Blob | null = null;
+    try { f = await pickPhoto(); if (!f) return; setPhoto('busy'); setGuesses(await guessFood(f)); setPhoto('asked'); } catch (e) { setPhoto('idle'); setError(e instanceof Error ? e.message : 'Please try again.'); }
+  };
+  const known = unknown.filter((u) => u.kcal !== null && u.kcal > 0 && u.kcal < 5000); const total = items.reduce((n, i) => n + i.kcal, 0) + known.reduce((n, u) => n + u.kcal!, 0); const any = items.length + known.length > 0;
+  const add = () => {
+    const all = [...items, ...known.map((u) => ({ name: u.name, g: 0, kcal: Math.round(u.kcal!) }))]; const at = key === today ? new Date().toISOString() : new Date(`${key}T12:00:00`).toISOString();
+    update((o) => ({ ...o, meals: [...o.meals, { id: newId(), date: at, items: all }] })); setItems([]); setUnknown([]); setTried(false); setPhoto('idle'); setGuesses([]);
+  };
+  const edit = (i: number, v: Ate | null) => setItems(v ? items.map((x, j) => (j === i ? v : x)) : items.filter((_, j) => j !== i));
+  return (
+    <View style={{ gap: 16 }}>
+      <Row><IconBtn name="back" label="Back" onPress={onClose} /><T s="title" style={{ flex: 1 }}>Food</T></Row>
+      <Row><Btn kind="text" label="Day before" onPress={() => setKey(addDays(key, -1))} /><T b>{key === today ? 'Today' : key === addDays(today, -1) ? 'Yesterday' : shortDate(key)}</T><Btn kind="text" label="Day after" disabled={key === today} onPress={() => setKey(addDays(key, 1))} /></Row>
+      <Card>
+        <T s="title">{num(d.eaten)}</T><T>calories eaten, of about {num(target)}</T>
+        <Meter value={d.eaten} of={target} label={tr('Calories eaten')} tint="sky" color={C.primary} />
+        <T s="small">{d.moved ? `Your body uses about ${num(d.used)} this day, with ${num(d.moved)} from your workout.` : `Your body uses about ${num(d.used)} this day.`}</T>
+        {d.closed && <T b>{d.eaten < floorFor(s.body!) * 0.8 ? "That's low for a whole day. Add anything you missed, and eat if you're hungry." : left > 150 ? `You finished ${num(left)} under your plan.` : left < -150 ? `You finished ${num(-left)} over. One day doesn't change much, so carry on as normal tomorrow.` : 'Right on plan.'}</T>}
+      </Card>
+      {care && <Care />}
+      <Card>
+        <T s="head">What did you eat?</T>
+        <TextInput accessibilityLabel={tr('What you ate')} multiline value={text} onChangeText={setText} maxLength={300} placeholder={tr('A bowl of rice and chicken with lettuce')} placeholderTextColor={C.soft} style={{ backgroundColor: C.wash, borderRadius: 20, padding: 16, minHeight: 84, fontSize: 17, ...font(FONT.body), color: C.ink, textAlignVertical: 'top' }} />
+        <View style={{ flexDirection: 'row', gap: 10 }}><Btn label="Estimate" disabled={!text.trim()} onPress={estimate} style={{ flex: 1 }} />{canPhoto && <Btn kind="line" label="Use a photo" disabled={photo === 'busy'} onPress={() => { void shoot(); }} style={{ flex: 1, paddingHorizontal: 8 }} />}</View>
+        {photo === 'busy' && <T c={C.soft} accessibilityLiveRegion="polite">Looking at your photo. The first time downloads 21 MB.</T>}
+        {!!error && <T c={C.fix}>{error}</T>}
+        {photo === 'asked' && <View style={{ gap: 8 }}>
+          <T b>{!guesses.length ? "I can't tell what this is. Type it instead." : guesses[0].score >= 0.4 ? 'This looks like one of these:' : "I'm not sure. Is it one of these?"}</T>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{guesses.map((g) => <Btn key={g.id} kind="line" label={foodName({ id: g.id, name: '' })} onPress={() => { setItems([...items, ate(foodById(g.id)!)]); setPhoto('idle'); }} style={{ minHeight: 46, paddingVertical: 8 }} />)}</View>
+          {guesses.length > 0 && <Btn kind="text" label="None of these" onPress={() => setPhoto('idle')} style={{ alignSelf: 'flex-start' }} />}
+          <T s="small" c={C.soft}>A photo can't show how much there is, so check the amount after you choose. The photo stays on this phone and isn't saved.</T>
+        </View>}
+        {tried && !items.length && !unknown.length && <T>I didn't find a food in that. Try naming it, such as "two eggs and toast".</T>}
+      </Card>
+      {(items.length > 0 || unknown.length > 0) && <Card>
+        <T s="head">Check the amounts</T>
+        {items.map((a, i) => (
+          <View key={`${a.name}${i}`} style={{ gap: 6, paddingVertical: 4 }}>
+            <Row><T b raw={!!a.id} style={{ flex: 1 }}>{foodName(a)}</T><T b>{num(a.kcal)} cal</T></Row>
+            <Row><T raw s="small" c={C.soft} style={{ flex: 1 }}>{portion(a)}</T>
+              <IconBtn name="minus" label={`Less ${foodName(a)}`} bg={C.wash} size={44} onPress={() => { const g = a.g - stepOf(a); edit(i, g < stepOf(a) * 0.45 ? null : withGrams(a, g)); }} /><IconBtn name="plus" label={`More ${foodName(a)}`} bg={C.wash} size={44} onPress={() => edit(i, withGrams(a, Math.min(3000, a.g + stepOf(a))))} /><IconBtn name="close" label={`Remove ${foodName(a)}`} bg={C.wash} size={44} onPress={() => edit(i, null)} /></Row>
+          </View>))}
+        {unknown.map((u, i) => <View key={`${u.name}${i}`} style={{ gap: 6, backgroundColor: C.butter, borderRadius: 20, padding: 14 }}><T raw b>{getLang() === 'zh' ? `我不认识“${u.name}”` : `I don't know "${u.name}"`}</T><T s="small">If you know the calories, enter them. Otherwise I'll leave it out.</T><Row><Num label="Calories" unit="calories" value={u.kcal} digits={4} onChange={(kcal) => setUnknown(unknown.map((x, j) => (j === i ? { ...x, kcal } : x)))} /><Btn kind="text" label="Remove" onPress={() => setUnknown(unknown.filter((_, j) => j !== i))} /></Row></View>)}
+        <Btn big label={`Add ${num(total)} calories`} disabled={!any} onPress={add} />
+        <T s="small" c={C.soft}>These are estimates from USDA averages. Oil, sauces and portion size can change them by a quarter or more.</T>
+      </Card>}
+      {meals.length > 0 && <Card><T s="head">Logged</T>{meals.map((m) => <Row key={m.id} style={{ alignItems: 'flex-start' }}><View style={{ flex: 1 }}>{m.items.map((a, i) => <T key={i} raw={!!a.id}>{foodName(a)}</T>)}</View><T b>{num(mealKcal(m))} cal</T><Btn kind="text" label="Delete" onPress={() => update((o) => ({ ...o, meals: o.meals.filter((x) => x.id !== m.id) }))} style={{ minHeight: 28, paddingVertical: 2 }} /></Row>)}</Card>}
+      {meals.length > 0 && <Btn kind={d.closed ? 'line' : 'good'} label={d.closed ? 'Add more to this day' : "That's everything for this day"} onPress={() => { update((o) => ({ ...o, closed: d.closed ? o.closed.filter((k) => k !== key) : [...o.closed, key] })); scrollToTop(); }} />}
+      {plan.kind !== 'keep' && !!plan.finish && !care && <T s="small" c={C.soft}>On this plan you'd reach your goal around {longDate(plan.finish)}.</T>}
+    </View>
+  );
+}

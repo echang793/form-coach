@@ -15,7 +15,7 @@ export const phoneLang = (): Lang => (typeof navigator !== 'undefined' && /^zh/i
 /** {n} is a number, {x} {y} {z} are translated as well, and {name} is kept exactly as typed. More specific ones come first. */
 const TEMPLATES: [string, string][] = [
   // Amounts
-  ['{n} seconds each side', '每侧 {n} 秒'], ['{n} reps each side', '每侧 {n} 次'], ['{n} rep each side', '每侧 {n} 次'],
+  ['Add {n} calories', '添加 {n} 卡'], ['{n} seconds each side', '每侧 {n} 秒'], ['{n} reps each side', '每侧 {n} 次'], ['{n} rep each side', '每侧 {n} 次'],
   ['{n} seconds', '{n} 秒'], ['{n} reps', '{n} 次'], ['{n} rep', '{n} 次'], ['{n} rounds', '{n} 轮'], ['{n} sets', '{n} 组'], ['{n} set', '{n} 组'], ['{n} minutes', '{n} 分钟'], ['{n} min', '{n} 分钟'], ['{n} lb', '{n} 磅'], ['{n} kg', '{n} 公斤'], ['{n}s', '{n} 秒'], ['{n} s', '{n} 秒'],
   ['{n} workouts', '{n} 次训练'], ['{n} workout', '{n} 次训练'], ['{n} exercises\n{m} minutes', '{n} 个动作\n{m} 分钟'],
   ['{n} sets of {x}, {m} lb', '{n} 组，{x}，{m} 磅'], ['{n} sets of {x}, {m} kg', '{n} 组，{x}，{m} 公斤'], ['{n} sets of {x}', '{n} 组，{x}'],
@@ -27,6 +27,16 @@ const TEMPLATES: [string, string][] = [
   ['Next: {n} sets of {x}, {y}', '接下来：{y}，{n} 组，{x}'], ['Next: {x}', '下一个：{x}'], ['Start {x}', '开始{x}'], ['Stop {x}?', '停止{x}？'], ['of {n} seconds', '目标 {n} 秒'], ['Your best: {x}', '你的最佳：{x}'], ['Best: {x}', '最佳：{x}'], ['{x} goal', '{x}目标'],
   ['Your goal is {n}', '你的目标是 {n} 次'], ['This week, work on your {x}', '本周重点改进：{x}'], ['{n} of {m}', '{n}/{m}'], ['Next step: {x}', '下一步：{x}'], ['{x} for {n} minutes', '{x} {n} 分钟'], ['Rest is over. {x}', '休息结束。{x}'], ['Rest is over', '休息结束'],
   ['More {x}', '增加{x}'], ['Less {x}', '减少{x}'], ['Add {x}', '添加{x}'], ['Use {x}', '改用{x}'],
+  // Food and weight
+  ['{n} of {m} cal', '{n} / {m} 卡'], ['{n} cal', '{n} 卡'], ['{n} calories', '{n} 卡'], ['calories eaten, of about {n}', '卡（已摄入），目标约 {n} 卡'],
+  ['For your height, I can plan for {n} to {x}', '按你的身高，我可以为 {n} 到 {x}的目标制定计划'], ['{x} is too soon to be safe', '{x}太早了，不够安全'], ['At the fastest pace I\'d recommend, you\'d get there around {x}', '按我建议的最快速度，大约在{x}达到'], ['Losing or gaining faster mostly costs you muscle and makes it harder to keep', '更快地减重或增重，多半会损失肌肉，也更难保持'],
+  ['Eat about {n} calories a day', '每天大约摄入 {n} 卡'], ['That\'s about {n} less than you use, or around {x} a week', '比你的消耗少约 {n} 卡，每周大约变化 {x}'], ['That\'s about {n} more than you use, or around {x} a week', '比你的消耗多约 {n} 卡，每周大约变化 {x}'], ['You\'d reach {x} around {y}', '大约在{y}达到 {x}'],
+  ['Stay near {x}, about {n} calories a day', '保持在 {x}左右，每天约 {n} 卡'], ['{x} to {y}, about {n} calories a day', '从 {x}到 {y}，每天约 {n} 卡'], ['• {x}', '• {x}'], ['Train {n} day a week, {m} minutes each, the whole way through', '全程每周训练 {n} 天，每次 {m} 分钟'], ['Train {n} days a week, {m} minutes each, the whole way through', '全程每周训练 {n} 天，每次 {m} 分钟'], ['It protects your muscle while your weight changes', '这能在体重变化时保护肌肉'],
+  ['That\'s a big change from {x}', '这和 {x}相差很大'], ['If it\'s right, tap Save again', '如果没错，请再点一次“保存”'], ['Your body uses about {n} this day, with {m} from your workout', '你的身体这一天大约消耗 {n} 卡，其中 {m} 卡来自训练'], ['Your body uses about {n} this day', '你的身体这一天大约消耗 {n} 卡'],
+  ['You finished {n} under your plan', '比计划少了 {n} 卡'], ['You finished {n} over', '比计划多了 {n} 卡'], ['One day doesn\'t change much, so carry on as normal tomorrow', '一天的影响不大，明天照常继续就好'], ['On this plan you\'d reach your goal around {x}', '按这个计划，大约在{x}达到目标'],
+  ['{x} closer since you started', '自开始以来，离目标近了 {x}'], ['{x} the other way since you started', '自开始以来，朝相反方向变化了 {x}'], ['That\'s common early on', '刚开始时这很常见'], ['At a safe pace you\'d now get there around {x}, not {y}', '按安全的速度，现在大约在{x}达到，而不是{y}'],
+  ['You logged food on {n} of 7 days', '7 天中有 {n} 天记录了饮食'], ['On days you finished, you ate about {n} calories on average', '在记录完整的日子里，平均每天摄入约 {n} 卡'], ['You\'ve logged {n} calories today, and your plan is about {m}', '你今天已记录 {n} 卡，计划约为 {m} 卡'],
+  ['Ready, {name}', '{name}，准备好了'], ['{n} workouts a week, {m} minutes each', '每周 {n} 次训练，每次 {m} 分钟'], ['{n} workout a week, {m} minutes each', '每周 {n} 次训练，每次 {m} 分钟'], ['Remove {x}', '移除{x}'],
   // Form checks
   ['Learn the {x}', '学习{x}'], ['I\'ve left {x} movements out of your workouts', '我已把{x}类动作从你的训练中移除'], ['Changed at {n} seconds', '{n} 秒时发生变化'], ['Changed at the start', '一开始就发生变化'], ['Filmed from {x}', '拍摄角度：{x}'], ['{x}: film from {y}', '{x}：请从{y}拍摄'],
   ['{x} from the start', '{x}：从一开始'], ['{x} from about {n} seconds in', '{x}：从大约第 {n} 秒开始'], ['{x}: {n} of {m} reps', '{x}：{m} 次中有 {n} 次'], ['{x}: {n} of {m} rounds', '{x}：{m} 轮中有 {n} 轮'], ['{x}: {n} push-ups', '{x}：{n} 个俯卧撑'], ['{x}: {n} push-up', '{x}：{n} 个俯卧撑'],
@@ -70,8 +80,10 @@ const KEEP = /Form Coach|iPhone|Safari|Anthropic|AI\b|Expo Go/g;
 function rule(t: string, loose: boolean): string | null {
   for (const { test, keys, out } of RULES) {
     const m = test.exec(t); if (!m) continue;
+    // A value may hold whole sentences only when it closes the Chinese phrase too. Otherwise the rest would land after them.
+    if (keys.some((k, i) => k !== 'name' && /[.!?](\s|$)/.test(m[i + 1]) && !(i === keys.length - 1 && out.endsWith(`{${k}}`)))) continue;
     const values: Record<string, string> = {}; let ok = true;
-    keys.forEach((k, i) => { const v = m[i + 1]; const done = k === 'name' || k === 'n' || k === 'm' ? v : whole(v, false); if (done === null && !loose) ok = false; values[k] = done ?? v; });
+    keys.forEach((k, i) => { const v = m[i + 1]; const done = k === 'name' || k === 'n' || k === 'm' ? v : whole(v, false); if (done === null && !loose) ok = false; values[k] = (done ?? v).replace(/([\u4e00-\u9fff])\.$/, '$1。'); });
     // A name in the middle of a sentence must not swallow the sentences after it.
     if (ok && !(values.name && /[.!?]\s/.test(values.name))) return out.replace(/\{(\w+)\}/g, (_, k: string) => values[k]);
   }

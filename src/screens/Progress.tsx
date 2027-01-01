@@ -11,6 +11,7 @@ import { BestRow, Thumb } from './Today';
 import { removeAnalysis, Result } from './Check';
 import { confirm } from './Profile';
 import { PullupPlan } from './PullupPlan';
+import { WeightView } from './Weight';
 import { Workout } from '../coach/state';
 import { bests, showBest } from '../coach/records';
 
@@ -19,7 +20,7 @@ export function Progress({ goCheck }: { goCheck: () => void }) {
   const mine = [...s.analyses].sort((a, b) => a.date.localeCompare(b.date));
   const forms = [...new Set(mine.map((a) => a.form))];
   const [picked, setPicked] = useState<FormId | null>(null);
-  const [view, setView] = useState<'goals' | 'form' | 'workouts'>(mine.length ? 'form' : 'goals');
+  const [view, setView] = useState<'weight' | 'goals' | 'form' | 'workouts'>(s.body ? 'weight' : mine.length ? 'form' : 'goals');
   const [open, setOpen] = useState<Analysis | null>(null);
   useEffect(scrollToTop, [open]);
   if (open) return <Result a={s.analyses.find((a) => a.id === open.id) ?? open} onDone={() => setOpen(null)} />;
@@ -33,7 +34,8 @@ export function Progress({ goCheck }: { goCheck: () => void }) {
   return (
     <View style={{ gap: 16 }}>
       <T s="title">Progress</T>
-      <Seg options={{ goals: 'Goals', form: 'Form', workouts: 'Workouts' }} value={view} onChange={setView} />
+      <Seg options={(s.body ? { weight: 'Weight', goals: 'Goals', form: 'Form', workouts: 'Workouts' } : { goals: 'Goals', form: 'Form', workouts: 'Workouts' }) as Record<typeof view, string>} value={view} onChange={setView} />
+      {view === 'weight' && s.body && <WeightView width={w} />}
       {view === 'goals' && <><PullupPlan /><Goals /></>}
       {view === 'workouts' && <History />}
       {view === 'form' && (!now ? <View style={{ gap: 16 }}><Scene form="plank" tint="peach" height={200} /><T s="lead">Your first form check will show up here. After two, you can compare them side by side.</T><Btn label="Check my form" onPress={goCheck} /></View> : <>

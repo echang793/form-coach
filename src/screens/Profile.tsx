@@ -9,21 +9,23 @@ import { COACH_URL } from '../config';
 import { canRemind, syncReminders } from '../reminders';
 import { exportBackup, pickBackup, removeAllStills } from '../files';
 import { getState, update, useStore } from '../store';
-import { Btn, C, Card, Face, FONT, Pick, Row, Scene, Step, T, Toggle, font } from '../ui/kit';
+import { Btn, C, Card, Face, FONT, Pick, Row, Scene, scrollToTop, Step, T, Toggle, font } from '../ui/kit';
 import { notify } from '../notify';
 import { look, Skin, SKIN_NAMES } from '../ui/theme';
-import { ReactNode } from 'react';
+import { Ask } from '../ui/Ask';
+import { Body, dayKey, trendKg } from '../coach/body';
+import { BodyFields, bodyReady, Draft, draftOf, emptyDraft, finished, GoalFields, minor } from './BodySetup';
 
 const FORM_NAMES = Object.fromEntries(FORM_LIST.map((f) => [f.id, f.name])) as Record<FormId, string>;
 /** Choosing an exercise also ticks the equipment it needs. */
 const NEEDS: Partial<Record<FormId, Equip[]>> = { pullup: ['bar'], kneeRaise: ['station'], curl: ['dumbbells'], complex: ['dumbbells'], rdl: ['dumbbells'] };
 const START: P = { name: '', goal: 'fitness', level: 1, days: 3, minutes: 30, equip: [], avoid: [], enjoys: [], mains: [], tone: 'gentle', units: 'lb' };
-const Ask = ({ q, help, children }: { q: string; help?: string; children: ReactNode }) => <View style={{ gap: 12 }}><T s="lead" b>{q}</T>{help && <T s="small" c={C.soft} style={{ marginTop: -6 }}>{help}</T>}{children}</View>;
 
-function Fields({ p, set }: { p: P; set: (p: P) => void }) {
+const NameField = ({ p, set }: { p: P; set: (p: P) => void }) => <Ask q="What should I call you?"><TextInput accessibilityLabel={tr('Your name')} value={p.name} onChangeText={(name) => set({ ...p, name })} placeholder={tr('First name')} placeholderTextColor={C.soft} autoComplete="given-name" style={{ backgroundColor: C.card, borderRadius: 24, paddingHorizontal: 20, minHeight: 56, fontSize: 18, ...font(FONT.body), color: C.ink }} /></Ask>;
+/** `units` is left out when the weight questions already asked. */
+function Fields({ p, set, units = true }: { p: P; set: (p: P) => void; units?: boolean }) {
   return (
     <View style={{ gap: 28 }}>
-      <Ask q="What should I call you?"><TextInput accessibilityLabel={tr('Your name')} value={p.name} onChangeText={(name) => set({ ...p, name })} placeholder={tr('First name')} placeholderTextColor={C.soft} autoComplete="given-name" style={{ backgroundColor: C.card, borderRadius: 24, paddingHorizontal: 20, minHeight: 56, fontSize: 18, ...font(FONT.body), color: C.ink }} /></Ask>
       <Ask q="What are you working toward?"><Pick options={GOALS} value={[p.goal]} onChange={([goal]) => set({ ...p, goal })} /></Ask>
       <Ask q="Which exercises do you do most?" help="These lead your workouts, and I'll add leg work if they leave it out."><Pick multi options={FORM_NAMES} value={p.mains} onChange={(mains) => set({ ...p, mains, equip: [...new Set([...p.equip, ...mains.filter((m) => !p.mains.includes(m)).flatMap((m) => NEEDS[m] ?? [])])] })} /></Ask>
       <Ask q="How much training have you done?"><Pick options={{ '1': 'New to this', '2': 'Some experience', '3': 'Train regularly' }} value={[String(p.level) as '1' | '2' | '3']} onChange={([v]) => set({ ...p, level: Number(v) as 1 })} /></Ask>
@@ -33,20 +35,58 @@ function Fields({ p, set }: { p: P; set: (p: P) => void }) {
       <Ask q="Should I leave anything out?" help="Workouts will skip these movements."><Pick multi options={AVOIDS} value={p.avoid} onChange={(avoid) => set({ ...p, avoid })} /></Ask>
       <Ask q="What else do you enjoy?" help="These take the place of some workouts."><Pick multi options={ACTIVITIES} value={p.enjoys} onChange={(enjoys) => set({ ...p, enjoys })} /></Ask>
       <Ask q="How should I coach you?"><Pick options={{ gentle: 'Gently', direct: 'Straight to the point', detailed: 'Explain why' }} value={[p.tone]} onChange={([tone]) => set({ ...p, tone })} /></Ask>
-      <Ask q="Weights in"><Pick options={{ lb: 'Pounds', kg: 'Kilograms' }} value={[p.units]} onChange={([units]) => set({ ...p, units })} /></Ask>
+      {units && <Ask q="Weights in"><Pick options={{ lb: 'Pounds', kg: 'Kilograms' }} value={[p.units]} onChange={([units]) => set({ ...p, units })} /></Ask>}
     </View>
   );
 }
+type Page = 'start' | 'body' | 'goal' | 'train' | 'ready';
+/** One topic a page. The two body pages appear only when she wants help with food and weight. */
 export function Onboarding() {
-  const [p, set] = useState(START);
+  const [p, set] = useState(START); const [focus, setFocus] = useState<'train' | 'both' | null>(null); const [d, setD] = useState<Draft>(emptyDraft); const [at, setAt] = useState<Page>('start');
+  // Under 18, or a yes to the health question, means workouts only.
+  const plain = focus !== 'both' || minor(d) || d.care === 'yes'; const pages: Page[] = focus === 'both' ? (plain ? ['start', 'body', 'train', 'ready'] : ['start', 'body', 'goal', 'train', 'ready']) : ['start', 'train', 'ready'];
+  const i = pages.indexOf(at); const body: Body | null = plain ? null : finished(d, p);
+  const ok = at === 'start' ? focus !== null : at === 'body' ? plain || bodyReady(d) : at === 'goal' ? !!body : true;
+  const go = (n: number) => { setAt(pages[i + n]); scrollToTop(); };
+  const done = () => update((s) => ({ ...s, profile: { ...p, name: p.name.trim() }, body, weights: body ? [{ date: dayKey(new Date()), kg: body.startKg }] : [] }));
   return (
     <View style={{ gap: 28 }}>
-      <View style={{ gap: 12 }}><Scene form="squat" tint="peach" height={330} /><T s="title" style={{ fontSize: 40, lineHeight: 44 }}>A coach that sees your form</T><T s="lead" c={C.soft}>Film one set and get one or two clear things to fix. First, a few questions, so your workouts fit you.</T></View>
-      <LookPicker />
-      <Fields p={p} set={set} />
-      <Card tint="butter"><T b>Before you start</T><T s="small">Form Coach gives general fitness guidance, not medical care. It can miss problems or get things wrong. Stop if something hurts. If you have a health condition or injury, or you're pregnant, check with your doctor first.</T></Card>
-      <Btn big label="Create my plan" onPress={() => update((s) => ({ ...s, profile: { ...p, name: p.name.trim() } }))} />
+      {at !== 'start' && <Row><Btn kind="text" label="Back" onPress={() => go(-1)} /><T c={C.soft}>Step {i + 1} of {pages.length}</T></Row>}
+      {at === 'start' && <>
+        <View style={{ gap: 12 }}><Scene form="squat" tint="peach" height={300} /><T s="title" style={{ fontSize: 40, lineHeight: 46 }}>A coach that sees your form</T><T s="lead" c={C.soft}>Learn each exercise, film a set and get clear fixes. A few questions first, so everything fits you.</T></View>
+        <Ask q="What do you want help with?" help="You can change this later in Profile."><Pick options={{ train: 'Just workouts and form', both: 'Workouts, food and weight' }} value={focus ? [focus] : []} onChange={([f]) => setFocus(f)} /></Ask>
+        {focus === 'both' && <Card tint="mint"><T>You'll set a weight goal and a date, get a timeline to reach it, and log what you eat each day.</T></Card>}
+        <NameField p={p} set={set} /><LookPicker />
+      </>}
+      {at === 'body' && <><T s="title">About your body</T><BodyFields d={d} set={setD} p={p} setP={set} /></>}
+      {at === 'goal' && <><T s="title">Your goal</T><GoalFields d={d} set={setD} p={p} /></>}
+      {at === 'train' && <><T s="title">Your training</T><Fields p={p} set={set} units={focus !== 'both'} /></>}
+      {at === 'ready' && <>
+        <T s="title">{p.name.trim() ? `Ready, ${p.name.trim()}` : 'Ready'}</T>
+        <Card tint="sky"><T>{p.days} {p.days === 1 ? 'workout' : 'workouts'} a week, {p.minutes} minutes each.</T>{body && <T>Your calorie target counts these workouts, so it may have changed a little.</T>}</Card>
+        {!plain && !body && <Card tint="butter"><T b>Your new training days changed the plan. Go back to your goal to check it.</T></Card>}
+        <Card tint="butter"><T b>Before you start</T><T s="small">Form Coach gives general fitness guidance, not medical care. It can miss problems or get things wrong. Stop if something hurts. If you have a health condition or injury, or you're pregnant, check with your doctor first.</T>{body && <T s="small">Calorie numbers are estimates and can be off by a quarter or more.</T>}</Card>
+      </>}
+      {at === 'ready' ? <Btn big label="Create my plan" disabled={!plain && !body} onPress={done} /> : <Btn big label="Next" disabled={!ok} onPress={() => go(1)} />}
     </View>
+  );
+}
+/** Turning food and weight on or off later, and changing the goal. */
+function WeightPlan() {
+  const s = useStore(); const p = s.profile!; const [d, setD] = useState<Draft | null>(null); const [page, setPage] = useState<1 | 2>(1);
+  if (!d) return (
+    <Ask q="Food and weight" help={s.body ? 'You have a weight goal and a food log.' : 'Off. You only see workouts and form checks.'}>
+      <Btn kind="line" label={s.body ? 'Change my weight goal' : 'Set up a weight goal'} onPress={() => { setD(s.body ? draftOf(s.body, Math.round(trendKg(s) * 10) / 10) : emptyDraft()); setPage(1); }} />
+      {s.body && <Btn kind="text" label="Turn off food and weight" onPress={() => confirm('Turn off food and weight?', 'Your goal, weigh-ins and food log are deleted. Workouts and form checks stay.', 'Turn off', () => update((o) => ({ ...o, body: null, weights: [], meals: [], closed: [] })))} />}
+    </Ask>);
+  const plain = minor(d) || d.care === 'yes'; const body = plain ? null : finished(d, p);
+  const save = () => { update((o) => ({ ...o, body: body!, weights: [...o.weights.filter((w) => w.date !== dayKey(new Date())), { date: dayKey(new Date()), kg: body!.startKg }] })); setD(null); };
+  return (
+    <Ask q="Food and weight">
+      {page === 1 ? <BodyFields d={d} set={setD} p={p} setP={(v) => update((o) => ({ ...o, profile: v }))} /> : <GoalFields d={d} set={setD} p={p} />}
+      {page === 1 ? !plain && <Btn label="Next" disabled={!bodyReady(d)} onPress={() => setPage(2)} /> : <Btn label="Save my goal" disabled={!body} onPress={save} />}
+      <Btn kind="text" label={page === 2 ? 'Back' : 'Cancel'} onPress={() => (page === 2 ? setPage(1) : setD(null))} />
+    </Ask>
   );
 }
 export const confirm = (title: string, body: string, yes: string, go: () => void) =>
@@ -60,6 +100,8 @@ export function Profile() {
     <View style={{ gap: 28 }}>
       <Row style={{ justifyContent: 'flex-start' }}><Face size={64} /><T s="title">Profile</T></Row>
       <Card><Appearance /><LookPicker /></Card>
+      <WeightPlan />
+      <NameField p={s.profile!} set={(profile) => update((o) => ({ ...o, profile }))} />
       <Fields p={s.profile!} set={(profile) => update((o) => ({ ...o, profile }))} />
       {paused.length > 0 && <Ask q="Paused because they hurt" help="Bring one back only when you feel ready.">{paused.map((id) => <Btn key={id} kind="line" label={`Bring back ${byId(id)?.name.toLowerCase()}`} onPress={() => update((o) => { const next = { ...o.paused }; delete next[id]; return { ...o, paused: next }; })} />)}</Ask>}
       {Object.keys(s.swaps).length > 0 && <Ask q="Your swaps">{Object.entries(s.swaps).map(([a, b]) => <Btn key={a} kind="line" label={`Undo: ${byId(b)?.name} for ${byId(a)?.name.toLowerCase()}`} onPress={() => update((o) => { const next = { ...o.swaps }; delete next[a]; return { ...o, swaps: next }; })} />)}</Ask>}
@@ -69,7 +111,7 @@ export function Profile() {
       <Ask q="Your data" help="Your videos, pictures and history are stored only on this phone. Deleting the app deletes it, so save a backup now and then. Backups don't include pictures.">
         <Btn kind="line" label="Save a backup" onPress={() => { exportBackup(JSON.stringify({ ...getState(), online: EMPTY.online })).catch(fail("The backup wasn't saved")); }} />
         <Btn kind="line" label="Restore a backup" onPress={() => { pickBackup().then((t) => { if (!t) return; const next = parseState(t); confirm('Replace your current data?', 'Everything in the app now will be replaced by this backup.', 'Replace', () => { update(() => next); syncReminders(next.reminders).catch(fail("The reminders weren't set")); }); }).catch(fail("The backup wasn't restored")); }} />
-        <Btn kind="danger" label="Delete everything" onPress={() => confirm('Delete everything?', 'This removes your profile, workouts, form checks and pictures. It cannot be undone.', 'Delete', () => { try { removeAllStills(); } catch (e) { fail("The pictures weren't deleted")(e); return; } syncReminders(null).catch(fail("The reminders weren't cleared")); update((o) => ({ ...EMPTY, lang: o.lang })); })} />
+        <Btn kind="danger" label="Delete everything" onPress={() => confirm('Delete everything?', 'This removes your profile, workouts, form checks, food log, weight and pictures. It cannot be undone.', 'Delete', () => { try { removeAllStills(); } catch (e) { fail("The pictures weren't deleted")(e); return; } syncReminders(null).catch(fail("The reminders weren't cleared")); update((o) => ({ ...EMPTY, lang: o.lang })); })} />
       </Ask>
       {Platform.OS !== 'web' && <Btn kind="text" label="iPhone settings" onPress={() => { void Linking.openSettings(); }} />}
     </View>

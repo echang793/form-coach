@@ -3,6 +3,7 @@ import { FORM_LIST, FORMS } from '../engine/forms';
 import { amountText, byId, Exercise, LIBRARY } from './library';
 import { alternatives, nextSession } from './planner';
 import { pullupSet } from './pullups';
+import { dayKey, eatenOn, targetFor } from './body';
 import { Msg, State } from './state';
 import { toZh } from '../i18n';
 
@@ -39,7 +40,7 @@ export function findExercise(text: string, s: State): Exercise | undefined {
 }
 
 /** Safety answers are always fixed text from the phone. These messages are never sent to the online coach. */
-export function safety(input: string): Reply | null {
+export function safety(input: string): (Reply & { food?: boolean }) | null {
   const t = input.toLowerCase().replace(/[’‘]/g, "'").trim();
   if (has(t, DISTRESS)) return { text: "I'm really sorry you're feeling this way, and I'm glad you said something. I'm a workout app, so I'm not the right support for this. Please contact someone you trust or a crisis line now. In the US you can call or text 988. If you're in immediate danger, call your local emergency number." };
   if (has(t, URGENT)) return { text: 'Stop exercising now. Chest symptoms, fainting, trouble breathing, numbness or severe pain can be an emergency. Call your local emergency number, or 911 in the US. Do not wait to see if it passes.' };
@@ -47,7 +48,7 @@ export function safety(input: string): Reply | null {
   if (has(t.replace(/酸(疼|痛)/g, '酸'), PAIN)) return { text: "Stop that exercise for today. I can't tell what's causing it, and I don't want to guess. See a doctor or physical therapist if it's sharp, swollen, getting worse or still there in a few days. If a specific exercise caused it, tap \"This hurts\" on it in your workout, and I'll leave it out of your workouts." };
   if (has(t, EATING)) return { text: "That sounds hard, and it deserves better support than a workout app. Please talk to someone you trust, or to a doctor or therapist. You don't need to earn food or make up for it with exercise, and it's OK to rest today." };
   if (has(t, PREGNANT)) return { text: "Please check with your doctor or midwife about which exercises and effort levels are right for you. I can't judge that. You can use Profile to leave out movements they tell you to avoid.", action: { kind: 'go', to: 'profile', label: 'Open Profile' } };
-  if (has(t, FOOD)) return { text: "I stick to training, so I don't give food, supplement or weight targets. A registered dietitian is the right person for that. I can help with form, workouts and progress." };
+  if (has(t, FOOD)) return { food: true, text: "I stick to training, so I don't give food, supplement or weight targets. A registered dietitian is the right person for that. I can help with form, workouts and progress." };
   return null;
 }
 
@@ -60,7 +61,11 @@ export function reply(input: string, s: State): Reply {
   const p = s.profile!;
 
   const urgent = safety(input);
-  if (urgent) return urgent;
+  if (urgent && s.body && urgent.food) {
+    const { target } = targetFor(s);
+    return { text: `You've logged ${eatenOn(s, dayKey(new Date())).toLocaleString('en-US')} calories today, and your plan is about ${target.toLocaleString('en-US')}. Log meals on Today to keep this accurate. For what to eat with a health condition, ask a registered dietitian.`, action: { kind: 'go', to: 'today', label: 'Open Today' } };
+  }
+  if (urgent) return { text: urgent.text, action: urgent.action };
 
   const ex = findExercise(t, s);
   const checks = s.analyses.filter((a) => !a.sample).sort((a, b) => b.date.localeCompare(a.date));
