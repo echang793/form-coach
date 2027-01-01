@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
@@ -7,7 +8,7 @@ import { FORMS } from '../engine/forms';
 import { FormId } from '../engine/types';
 import { useStore } from '../store';
 import { hush, say } from '../voice';
-import { Btn, C, Card, FONT, Icon, IconBtn, Row, Scene, sceneHeight, T, useStill, Versus } from '../ui/kit';
+import { LangToggle, Btn, C, Card, FONT, Icon, IconBtn, Row, Scene, sceneHeight, T, useStill, Versus, font } from '../ui/kit';
 import { formOf, kindOf, lessonBeats, moveAt, repSeconds, wrongFor } from '../ui/moves';
 
 type Mode = 'guide' | 'loop' | 'still';
@@ -49,7 +50,7 @@ export function Lesson({ id, onClose, onCheck }: { id: string; onClose: () => vo
       <SafeAreaProvider><SafeAreaView style={{ flex: 1, backgroundColor: C.sky }} edges={['top']}>
         <ScrollView ref={scroll} contentContainerStyle={{ padding: 20, paddingBottom: 44, gap: 16, width: '100%', maxWidth: 520, alignSelf: 'center' }}>
           <Row><T s="title" style={{ flex: 1 }}>{ex?.name ?? FORMS[id as FormId].name}</T><IconBtn name="close" label="Close lesson" onPress={onClose} /></Row>
-          <View><Scene form={id} tint="sky" height={sceneHeight(id, 340, 230)} bare plant={false} time={t} /></View>
+          <LangToggle ground={C.card} /><View><Scene form={id} tint="sky" height={sceneHeight(id, 340, 230)} bare plant={false} time={t} /></View>
           <Card style={{ gap: 14 }}>
             <View accessibilityLiveRegion="polite" style={{ minHeight: 104, gap: 6 }}>
               {now >= 0 ? <><T s="small" b c={C.primary}>Step {now + 1} of {lesson.steps.length}{breath ? `, breathe ${breath}` : ''}</T><T s="lead" b>{lesson.steps[now]}</T></> : <T s="lead" b>{kind === 'hold' ? 'This is the position to hold.' : 'This is the full movement. Keep a steady pace.'}</T>}
@@ -61,9 +62,9 @@ export function Lesson({ id, onClose, onCheck }: { id: string; onClose: () => vo
           </Card>
           <Card><Row><T s="head">Step by step</T><Btn kind="text" label="Start again" onPress={() => { hush(); setStep(0); setMode('guide'); scroll.current?.scrollTo({ y: 0, animated: true }); }} /></Row>
             {lesson.steps.map((x, i) => (
-              <Pressable key={i} accessibilityRole="button" accessibilityLabel={`Show step ${i + 1}: ${x}`} onPress={() => { pick(i); scroll.current?.scrollTo({ y: 0, animated: true }); }} style={{ flexDirection: 'row', gap: 12, paddingVertical: 8, minHeight: 48 }}>
+              <Pressable key={i} accessibilityRole="button" accessibilityLabel={tr(`Show step ${i + 1}: ${x}`)} onPress={() => { pick(i); scroll.current?.scrollTo({ y: 0, animated: true }); }} style={{ flexDirection: 'row', gap: 12, paddingVertical: 8, minHeight: 48 }}>
                 <View style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: i === now ? C.primary : C.wash }}><T b c={i === now ? C.onPrimary : C.ink}>{i + 1}</T></View>
-                <T style={{ flex: 1, paddingTop: 4, fontFamily: i === now ? FONT.bold : FONT.body }}>{x}</T>
+                <T style={{ flex: 1, paddingTop: 4, ...font(i === now ? FONT.bold : FONT.body) }}>{x}</T>
               </Pressable>
             ))}
           </Card>

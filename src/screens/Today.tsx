@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { ReactNode, useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { amountText, byId } from '../coach/library';
@@ -8,7 +9,7 @@ import { Best, newBests, showBest, thisWeek } from '../coach/records';
 import { Routine, Workout } from '../coach/state';
 import { FormId } from '../engine/types';
 import { newId, update, useStore } from '../store';
-import { Btn, C, Card, Figure, Icon, IconBtn, Row, Scene, scrollToTop, T, Tint } from '../ui/kit';
+import { Btn, C, Card, Figure, Icon, IconBtn, Row, Scene, scrollToTop, T, Tint, font } from '../ui/kit';
 import { Mode } from '../ui/theme';
 import { Active } from './Active';
 import { emptyRoutine, RoutineEditor } from './Routines';
@@ -28,7 +29,7 @@ function Week({ workouts, onTint }: { workouts: Workout[]; onTint?: boolean }) {
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
       {thisWeek(workouts).map((d) => (
-        <View key={d.day} accessible accessibilityLabel={`${d.day}: ${d.trained ? 'trained' : 'no workout'}`} style={{ alignItems: 'center', gap: 6 }}>
+        <View key={d.day} accessible accessibilityLabel={tr(`${d.day}: ${d.trained ? 'trained' : 'no workout'}`)} style={{ alignItems: 'center', gap: 6 }}>
           <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: d.trained ? (onTint ? C.card : C.mint) : onTint ? C.butter3 : C.card, borderWidth: d.today ? 2.5 : 0, borderColor: C.primary }}>{d.trained && <Icon name="tick" color={C.good} size={19} w={3} />}</View>
           <T s="small" b={d.today} c={d.today || onTint ? C.ink : C.soft}>{d.day}</T>
         </View>
@@ -60,7 +61,7 @@ export function Today({ check, mode }: { check: (f: FormId) => void; mode: Mode 
         const own = routineSession(s, r);
         return (
           <Card key={r.id}>
-            <Row><T s="head" style={{ flex: 1 }}>{r.name}</T><Btn kind="text" label="Edit" onPress={() => setEditing(r)} /></Row>
+            <Row><T raw={r.name !== 'My workout'} s="head" style={{ flex: 1 }}>{r.name}</T><Btn kind="text" label="Edit" onPress={() => setEditing(r)} /></Row>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{r.items.map((i, n) => <Thumb key={i.id} id={i.id} tint={TINTS[(n + k) % 5]} />)}</View>
             <T c={C.soft}>{r.items.map((i) => byId(i.id)?.name).filter(Boolean).join(', ')}</T>
             <Btn label={own.items.length ? `Start ${r.name}` : 'Nothing here fits right now'} disabled={!own.items.length} onPress={() => { setMine(false); start(own); }} />
@@ -78,7 +79,7 @@ export function Today({ check, mode }: { check: (f: FormId) => void; mode: Mode 
       <Row><T s="title" style={{ flex: 1 }} numberOfLines={1} adjustsFontSizeToFit>{hello()}{p.name ? `, ${p.name}` : ''}</T><IconBtn name={mode === 'dark' ? 'sun' : 'moon'} label={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} onPress={() => update((o) => ({ ...o, theme: mode === 'dark' ? 'light' : 'dark' }))} /></Row>
       <Week workouts={s.workouts} />
       <Scene form={hero} tint="sky" height={350} side>
-        <View style={{ position: 'absolute', left: 22, top: 26, width: '52%', gap: 6 }}><T style={{ fontSize: 32, lineHeight: 36, letterSpacing: -0.8, fontFamily: 'Roboto_900Black' }} accessibilityRole="header">{n.title}</T><T>{n.items.length ? `${n.items.length} exercises\n` : ''}{n.minutes} minutes</T></View>
+        <View style={{ position: 'absolute', left: 22, top: 26, width: '52%', gap: 6 }}><T style={{ fontSize: 32, lineHeight: 36, letterSpacing: -0.8, ...font('Roboto_900Black') }} accessibilityRole="header">{n.title}</T><T>{n.items.length ? `${n.items.length} exercises\n` : ''}{n.minutes} minutes</T></View>
         <View style={{ position: 'absolute', left: 18, bottom: 18 }}><Btn big label="Start" onPress={() => start(n)} style={{ paddingHorizontal: 40 }} /></View>
       </Scene>
       <T c={C.soft}>{n.note}</T>
@@ -113,6 +114,7 @@ function LastWeek() {
 const Stat = ({ v, l, tint }: { v: ReactNode; l: string; tint: Tint }) => <View style={{ flex: 1, backgroundColor: C[tint], borderRadius: 24, padding: 14, gap: 2 }}><T s="head" style={{ fontSize: 26, lineHeight: 30 }}>{v}</T><T s="small">{l}</T></View>;
 function Summary({ w, onSave }: { w: Workout; onSave: (r: Routine) => void }) {
   const s = useStore(); const p = s.profile!;
+  useEffect(scrollToTop, []);
   const next = nextSession(s); const records = newBests(s.workouts, w);
   const sets = w.exercises.reduce((n, e) => n + e.sets.filter((x) => x.done).length, 0);
   const week = thisWeek(s.workouts).filter((d) => d.trained).length;

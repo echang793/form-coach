@@ -60,7 +60,7 @@ export default {
       const r = await fetch('https://api.anthropic.com/v1/messages', {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
-        body: JSON.stringify({ model: env.MODEL || MODEL, max_tokens: 2000, system: RULES, messages }),
+        body: JSON.stringify({ model: env.MODEL || MODEL, max_tokens: 2000, system: body.lang === 'zh' ? `${RULES}\n\nReply in Simplified Chinese. Keep it under 200 characters.` : RULES, messages }),
         signal: AbortSignal.timeout(35000),
       });
       if (!r.ok) { console.error('AI request failed', r.status); return json(502, { error: 'ai' }); }

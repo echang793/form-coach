@@ -1,5 +1,6 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
+import { tr } from './i18n';
 import { State } from './coach/state';
 
 export const canRemind = Platform.OS !== 'web';
@@ -15,7 +16,7 @@ export async function syncReminders(r: State['reminders']): Promise<'ok' | 'deni
   if (!granted) return 'denied';
   for (const day of r.days) {
     await Notifications.scheduleNotificationAsync({
-      content: { title: 'Time to train', body: 'Your next workout is ready.' },
+      content: { title: tr('Time to train'), body: tr('Your next workout is ready.') },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.WEEKLY, weekday: iosWeekday(day), hour: r.hour, minute: r.minute },
     });
   }

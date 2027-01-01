@@ -39,6 +39,8 @@ export type State = {
   recapSeen: string | null;
   voice: boolean;
   theme: 'auto' | 'light' | 'dark';
+  /** Null follows the phone until she picks one. */
+  lang: 'en' | 'zh' | null;
   /** Skin tone of the drawn figure. */
   skin: 'pale' | 'tan' | 'brown' | 'deep';
   /** Days count from Monday as 0. */
@@ -48,7 +50,7 @@ export type State = {
 };
 export type PullStep = 'hang' | 'lower' | 'help' | 'full';
 export type Routine = { id: string; name: string; items: { id: string; sets: number; reps: number }[] };
-export const EMPTY: State = { v: 1, profile: null, workouts: [], analyses: [], chat: [], swaps: {}, paused: {}, draft: null, targets: {}, finished: null, pullup: null, routines: [], recapSeen: null, voice: true, theme: 'auto', skin: 'pale', reminders: null, online: { on: false, code: '' } };
+export const EMPTY: State = { v: 1, profile: null, workouts: [], analyses: [], chat: [], swaps: {}, paused: {}, draft: null, targets: {}, finished: null, pullup: null, routines: [], recapSeen: null, voice: true, theme: 'auto', lang: null, skin: 'pale', reminders: null, online: { on: false, code: '' } };
 
 export const GOALS: Record<Goal, string> = { strength: 'Get stronger', muscle: 'Build muscle', fitness: 'Feel fitter', mobility: 'Move better', endurance: 'Go longer' };
 export const ACTIVITIES: Record<Activity, string> = { run: 'Running', yoga: 'Yoga', pilates: 'Pilates' };
@@ -66,5 +68,5 @@ export function parseState(text: string): State {
     throw new Error('This backup is damaged.');
   }
   if (s.profile && !list(s.profile.mains)) s.profile.mains = []; // saved before main exercises existed
-  return { ...EMPTY, ...s, swaps: s.swaps ?? {}, paused: s.paused ?? {}, targets: s.targets ?? {}, finished: null, routines: list(s.routines) ? s.routines.filter((r: Routine) => r && r.id && list(r.items)) : [], online: { ...EMPTY.online, ...s.online } };
+  return { ...EMPTY, ...s, swaps: s.swaps ?? {}, paused: s.paused ?? {}, targets: s.targets ?? {}, finished: null, lang: s.lang === 'en' || s.lang === 'zh' ? s.lang : null, routines: list(s.routines) ? s.routines.filter((r: Routine) => r && r.id && list(r.items)) : [], online: { ...EMPTY.online, ...s.online } };
 }

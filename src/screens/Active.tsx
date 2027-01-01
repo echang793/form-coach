@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, TextInput, useWindowDimensions, Vibration, View } from 'react-native';
@@ -10,7 +11,7 @@ import { Effort, LoggedExercise, SetLog, Workout } from '../coach/state';
 import { FormId } from '../engine/types';
 import { getState, update, useStore } from '../store';
 import { hush, say } from '../voice';
-import { Btn, C, Card, Icon, IconBtn, Ring, Row, Scene, sceneHeight, scrollToTop, Step, T, useNow, useStill } from '../ui/kit';
+import { Btn, C, Card, Icon, IconBtn, Ring, Row, Scene, sceneHeight, scrollToTop, Step, T, useNow, useStill, font } from '../ui/kit';
 import { Lesson } from './Lesson';
 import { confirm } from './Profile';
 
@@ -43,7 +44,7 @@ export function Active({ check }: { check: (f: FormId) => void }) {
         <View style={{ flex: 1, flexDirection: 'row', gap: 6 }}>
           {d.exercises.length > 1 && d.exercises.map((x, i) => {
             const full = x.sets.every((y) => y.done);
-            return <Pressable key={x.id} accessibilityRole="button" accessibilityLabel={`${byId(x.id)!.name}${full ? ', done' : ''}`} accessibilityState={{ selected: i === step }} onPress={() => go(i)} style={{ flex: 1, height: 48, justifyContent: 'center' }}><View style={{ height: i === step ? 14 : 9, borderRadius: 7, backgroundColor: full || i === step ? barOn : barOff }} /></Pressable>;
+            return <Pressable key={x.id} accessibilityRole="button" accessibilityLabel={tr(`${byId(x.id)!.name}${full ? ', done' : ''}`)} accessibilityState={{ selected: i === step }} onPress={() => go(i)} style={{ flex: 1, height: 48, justifyContent: 'center' }}><View style={{ height: i === step ? 14 : 9, borderRadius: 7, backgroundColor: full || i === step ? barOn : barOff }} /></Pressable>;
           })}
         </View>
         <IconBtn name={s.voice ? 'voice' : 'mute'} label={s.voice ? 'Turn spoken cues off' : 'Turn spoken cues on'} bg={barOff} onPress={() => { if (s.voice) hush(); update((o) => ({ ...o, voice: !o.voice })); }} />
@@ -63,7 +64,7 @@ function ActivityLog({ d }: { d: Workout }) {
       <Scene form={d.title === 'Running' ? 'fast-march' : d.title === 'Yoga' ? 'cat-cow' : 'dead-bug'} tint="mint" height={d.title === 'Running' ? 270 : 190} bare />
       <Card>
         <Row><T s="lead" b>Time</T><Step label="minutes" value={d.minutes ?? 30} by={5} min={5} max={300} unit="minutes" onChange={(minutes) => setDraft((o) => ({ ...o, minutes }))} /></Row>
-        <TextInput accessibilityLabel="Notes" multiline value={d.notes ?? ''} onChangeText={(notes) => setDraft((o) => ({ ...o, notes }))} placeholder="How did it feel?" placeholderTextColor={C.soft} style={{ backgroundColor: C.wash, borderRadius: 20, padding: 14, minHeight: 90, fontSize: 16, fontFamily: 'Roboto_400Regular', color: C.ink, textAlignVertical: 'top' }} />
+        <TextInput accessibilityLabel={tr('Notes')} multiline value={d.notes ?? ''} onChangeText={(notes) => setDraft((o) => ({ ...o, notes }))} placeholder={tr('How did it feel?')} placeholderTextColor={C.soft} style={{ backgroundColor: C.wash, borderRadius: 20, padding: 14, minHeight: 90, fontSize: 16, ...font('Roboto_400Regular'), color: C.ink, textAlignVertical: 'top' }} />
         <T s="small" c={C.soft}>Form Coach records this activity but doesn't check its form yet.</T>
       </Card>
     </View>
@@ -111,7 +112,7 @@ function One({ e, check }: { e: LoggedExercise; check: (f: FormId) => void }) {
       <Card style={{ gap: 14 }}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {e.sets.map((y, i) => (
-            <Pressable key={i} disabled={!y.done} accessibilityRole="button" accessibilityLabel={y.done ? `Set ${i + 1} done, ${load(y, ex, p.units)}. Undo` : `Set ${i + 1}`} onPress={() => mark(i, false)} style={{ flexGrow: 1, minWidth: 62, height: 46, borderRadius: 23, paddingHorizontal: 8, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: y.done ? C.mint : i === now ? C.ink : C.wash }}>
+            <Pressable key={i} disabled={!y.done} accessibilityRole="button" accessibilityLabel={tr(y.done ? `Set ${i + 1} done, ${load(y, ex, p.units)}. Undo` : `Set ${i + 1}`)} onPress={() => mark(i, false)} style={{ flexGrow: 1, minWidth: 62, height: 46, borderRadius: 23, paddingHorizontal: 8, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: y.done ? C.mint : i === now ? C.ink : C.wash }}>
               {y.done && <Icon name="tick" color={C.good} size={18} w={3} />}<T b c={y.done ? C.good : i === now ? C.card : C.soft}>{y.done ? `${y.reps}${ex.timed ? 's' : ''}` : `Set ${i + 1}`}</T>
             </Pressable>
           ))}
@@ -162,7 +163,7 @@ function Hold({ start, target, name, set, form, moving, next, onStop }: { start:
     <View style={{ gap: 14 }}>
       <Row><T s="title" style={{ fontSize: 36, lineHeight: 40, flex: 1 }}>{name}</T><T b>{set}</T></Row>
       <Ring size={Math.min(290, width - 60)} part={on ? held / target : 0}>
-        <T accessibilityLiveRegion="none" style={{ fontSize: 84, lineHeight: 92, letterSpacing: -3, fontFamily: 'Roboto_900Black', fontVariant: ['tabular-nums'] }}>{!on ? Math.ceil(-held) : held < 60 ? Math.floor(held) : clock(held)}</T>
+        <T accessibilityLiveRegion="none" style={{ fontSize: 84, lineHeight: 92, letterSpacing: -3, ...font('Roboto_900Black'), fontVariant: ['tabular-nums'] }}>{!on ? Math.ceil(-held) : held < 60 ? Math.floor(held) : clock(held)}</T>
         <T b>{!on ? 'Get into position' : `of ${target} seconds`}</T>
       </Ring>
       <View style={{ alignSelf: 'center', backgroundColor: C.butter, borderRadius: 24, paddingHorizontal: 20, paddingVertical: 10 }}><T b style={{ textAlign: 'center' }}>{hit ? (moving ? 'Target reached' : 'Target reached. Stop when your form slips.') : moving ? 'Keep a steady pace' : 'Breathe, and hold steady'}</T></View>
@@ -185,7 +186,7 @@ function Rest({ until, e }: { until: number; e: LoggedExercise }) {
     <View style={{ gap: 14 }}>
       <View style={{ alignItems: 'center', gap: 4 }}>
         <T s="lead" b>{over ? 'Ready when you are' : 'Rest'}</T>
-        <T style={{ fontSize: 100, lineHeight: 108, letterSpacing: -4, fontFamily: 'Roboto_900Black', fontVariant: ['tabular-nums'] }}>{clock(Math.max(0, left))}</T>
+        <T style={{ fontSize: 100, lineHeight: 108, letterSpacing: -4, ...font('Roboto_900Black'), fontVariant: ['tabular-nums'] }}>{clock(Math.max(0, left))}</T>
         <View style={{ width: 240, height: 12, borderRadius: 6, backgroundColor: C.lilac2, overflow: 'hidden' }}><View style={{ width: `${Math.max(0, Math.min(100, (left / total) * 100))}%`, height: 12, borderRadius: 6, backgroundColor: C.violet }} /></View>
       </View>
       <Scene form={ex.id} tint="lilac" height={sceneHeight(ex.id, 250, 180)} bare />

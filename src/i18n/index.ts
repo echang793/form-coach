@@ -1,0 +1,122 @@
+import zh from './zh.json';
+
+/**
+ * Chinese (Simplified). The app writes, stores and tests everything in English, and this turns it into
+ * Chinese at the moment it is shown. That way old workouts, form checks and chat switch language too.
+ * `zh.json` holds fixed phrases. `TEMPLATES` holds phrases with a number or a name in them.
+ */
+export type Lang = 'en' | 'zh';
+let lang: Lang = 'en';
+export const getLang = () => lang;
+export const setLang = (l: Lang) => { lang = l; };
+/** What the phone is set to, used until she picks one herself. */
+export const phoneLang = (): Lang => (typeof navigator !== 'undefined' && /^zh/i.test(navigator.language ?? '') ? 'zh' : 'en');
+
+/** {n} is a number, {x} {y} {z} are translated as well, and {name} is kept exactly as typed. More specific ones come first. */
+const TEMPLATES: [string, string][] = [
+  // Amounts
+  ['{n} seconds each side', '每侧 {n} 秒'], ['{n} reps each side', '每侧 {n} 次'], ['{n} rep each side', '每侧 {n} 次'],
+  ['{n} seconds', '{n} 秒'], ['{n} reps', '{n} 次'], ['{n} rep', '{n} 次'], ['{n} rounds', '{n} 轮'], ['{n} sets', '{n} 组'], ['{n} set', '{n} 组'], ['{n} minutes', '{n} 分钟'], ['{n} min', '{n} 分钟'], ['{n} lb', '{n} 磅'], ['{n} kg', '{n} 公斤'], ['{n}s', '{n} 秒'], ['{n} s', '{n} 秒'],
+  ['{n} workouts', '{n} 次训练'], ['{n} workout', '{n} 次训练'], ['{n} exercises\n{m} minutes', '{n} 个动作\n{m} 分钟'],
+  ['{n} sets of {x}, {m} lb', '{n} 组，{x}，{m} 磅'], ['{n} sets of {x}, {m} kg', '{n} 组，{x}，{m} 公斤'], ['{n} sets of {x}', '{n} 组，{x}'],
+  ['{n} lb for {m}', '{n} 磅 × {m} 次'], ['{n} kg for {m}', '{n} 公斤 × {m} 次'], ['{n} × {x}', '{n} × {x}'], ['{x} at {n} lb', '{x}，{n} 磅'], ['{x} at {n} kg', '{x}，{n} 公斤'], ['{n} to {m} lb', '{n} → {m} 磅'], ['{n} to {m} kg', '{n} → {m} 公斤'],
+  ['lb each', '磅（每只）'], ['kg each', '公斤（每只）'],
+  // Today and workouts
+  ['Morning, {name}', '{name}，早上好'], ['Afternoon, {name}', '{name}，下午好'], ['Evening, {name}', '{name}，晚上好'], ['Nice work, {name}', '{name}，做得好'],
+  ['Next: set {n} of {m}', '下一组：第 {n} 组，共 {m} 组'], ['Set {n} of {m}, {x}', '第 {n}/{m} 组，{x}'], ['Set {n} of {m}', '第 {n}/{m} 组'], ['Set {n} done, {x}. Undo', '第 {n} 组已完成，{x}。撤销'], ['Start set {n}', '开始第 {n} 组'], ['{x}, set {n}', '{x}，第 {n} 组'], ['Set {n}', '第 {n} 组'],
+  ['Next: {n} sets of {x}, {y}', '接下来：{y}，{n} 组，{x}'], ['Next: {x}', '下一个：{x}'], ['Start {x}', '开始{x}'], ['Stop {x}?', '停止{x}？'], ['of {n} seconds', '目标 {n} 秒'], ['Your best: {x}', '你的最佳：{x}'], ['Best: {x}', '最佳：{x}'], ['{x} goal', '{x}目标'],
+  ['Your goal is {n}', '你的目标是 {n} 次'], ['This week, work on your {x}', '本周重点改进：{x}'], ['{n} of {m}', '{n}/{m}'], ['Next step: {x}', '下一步：{x}'], ['{x} for {n} minutes', '{x} {n} 分钟'], ['Rest is over. {x}', '休息结束。{x}'], ['Rest is over', '休息结束'],
+  ['More {x}', '增加{x}'], ['Less {x}', '减少{x}'], ['Add {x}', '添加{x}'], ['Use {x}', '改用{x}'],
+  // Form checks
+  ['Learn the {x}', '学习{x}'], ['I\'ve left {x} movements out of your workouts', '我已把{x}类动作从你的训练中移除'], ['Changed at {n} seconds', '{n} 秒时发生变化'], ['Changed at the start', '一开始就发生变化'], ['Filmed from {x}', '拍摄角度：{x}'], ['{x}: film from {y}', '{x}：请从{y}拍摄'],
+  ['{x} from the start', '{x}：从一开始'], ['{x} from about {n} seconds in', '{x}：从大约第 {n} 秒开始'], ['{x}: {n} of {m} reps', '{x}：{m} 次中有 {n} 次'], ['{x}: {n} of {m} rounds', '{x}：{m} 轮中有 {n} 轮'], ['{x}: {n} push-ups', '{x}：{n} 个俯卧撑'], ['{x}: {n} push-up', '{x}：{n} 个俯卧撑'],
+  ['Next set, try this: {x}', '下一组试试这样：{x}'], ['No corrections in {x}', '{x}中没有需要纠正的地方'],
+  ['{n}° above parallel', '高于水平 {n}°'], ['{n}° below parallel', '低于水平 {n}°'], ['Thighs {n}° below level', '大腿低于水平 {n}°'], ['Thighs {n}° above level', '大腿高于水平 {n}°'], ['{n}° forward', '前倾 {n}°'], ['{n}° bend', '弯曲 {n}°'], ['Torso moved {n}°', '躯干移动了 {n}°'], ['Elbows drifted about {n}°', '手肘偏移约 {n}°'], ['Elbows still bent about {n}°', '手肘仍弯曲约 {n}°'], ['Still leaning {n}°', '仍倾斜 {n}°'], ['Knees {n}% as wide as feet', '膝盖间距为双脚间距的 {n}%'],
+  ['I couldn\'t see your {x}', '我看不到你的{x}'], ['Move the phone so your {x} stay in the picture the whole time', '移动手机，让你的{x}全程都在画面里'], ['This doesn\'t look like a {x}', '这看起来不像{x}'],
+  ['Drawing of {x}', '示意图：{x}'], ['Picture of {x}', '图片：{x}'], ['Chart: hips level until about {n} seconds', '图表：髋部保持水平到大约第 {n} 秒'],
+  // Lessons
+  ['Step {n} of {m}, breathe in', '第 {n}/{m} 步，吸气'], ['Step {n} of {m}, breathe out', '第 {n}/{m} 步，呼气'], ['Step {n} of {m}', '第 {n}/{m} 步'], ['Show step {n}: {x}', '显示第 {n} 步：{x}'],
+  // Progress and profile
+  ['Was: {x}. Now: {y}', '之前：{x}。现在：{y}'], ['All {x} checks', '所有{x}检查'], ['{n} to work on', '{n} 处需要改进'], ['Bring back {x}', '恢复{x}'], ['Undo: {x} for {y}', '撤销：用{x}代替{y}'], ['{x} skin', '{x}皮肤'],
+  ['{x}, you are here', '{x}（当前阶段）'], ['{x}, done', '{x}（已完成）'], ['Goal: {x}. Set it below', '目标：{x}。在下方设定'], ['Goal: {x}, in two workouts', '目标：两次训练都达到{x}'],
+  // Reasons in the plan
+  ['Stop at {n} seconds', '到 {n} 秒就停'], ['Staying here while you work on {x}', '在改进“{x}”期间，先保持现有强度'], ['An easier version while you work on {x}', '在改进“{x}”期间，先做简单一点的版本'],
+  ['That felt easy last time, so {x}', '上次感觉轻松，所以{x}'], ['Two good sessions, so {x}', '连续两次完成得很好，所以{x}'], ['hold a little longer', '保持久一点'], ['go a little longer', '时间加长一点'], ['one more rep', '多做一次'],
+  ['You reached {n} reps, so add {m} {x}, or use the next weight up', '你已经能做 {n} 次，所以加 {m} {x}，或使用下一档重量'], ['Pull-up plan, step {n} of 4', '引体向上计划，第 {n}/4 步'], ['Move up after two workouts at {x}', '两次训练都达到“{x}”后进入下一步'],
+  // Coach chat
+  ['{x} isn\'t in your next workout', '{x}不在你的下一次训练中'], ['Other ways to train it: {x}', '其他练法：{x}'], ['Your next workout has {x} for this', '你的下一次训练用{x}来练这个部位'], ['{x} is a good stand-in', '{x}是很好的替代动作'], ['Other options: {x}', '其他选择：{x}'],
+  ['I don\'t have another option for {x} with your equipment and the movements you avoid', '按照你的器材和要避开的动作，没有其他可以替代{x}的选择'], ['Your pull-up plan has {n} sets of {x} next: {y}', '你的引体向上计划接下来是：{y}，{n} 组，{x}'], ['I can check: {x}', '我可以检查：{x}'],
+  ['Next up is {x} for {n} minutes', '接下来是{x}，{n} 分钟'], ['Next up is {x}: {y}', '接下来是{x}：{y}'], ['I haven\'t checked your {x} yet', '我还没有检查过你的{x}'], ['Your last {x} check covered {y}', '你最近一次{x}检查分析了 {y}'], ['Work on: {x}', '需要改进：{x}'], ['You fixed {x} since the time before', '和上一次相比，你已经改进了：{x}'],
+  ['Hi {name}', '{name}，你好'], ['Hi', '你好'], ['Here\'s my basic answer: {x}', '这是我的基本回答：{x}'],
+  ['{x} ({y})', '{x}（{y}）'], ['{x}: {y}', '{x}：{y}'],
+];
+
+const clean = (t: string) => t.replace(/[’‘]/g, "'").toLowerCase();
+const PHRASES = new Map(Object.entries(zh as Record<string, string>).map(([en, cn]) => [clean(en), cn]));
+/** Phrases longer than this many sentences never occur, so longer runs are not tried. */
+const MAX_RUN = 6;
+type Rule = { test: RegExp; keys: string[]; out: string };
+const RULES: Rule[] = TEMPLATES.map(([en, cn]) => {
+  const keys: string[] = [];
+  const source = clean(en).replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{(\w+)\}/g, (_, k: string) => { keys.push(k); return k === 'n' || k === 'm' ? '(-?\\d[\\d.,]*)' : '([\\s\\S]+?)'; });
+  return { test: new RegExp(`^${source}$`, 'i'), keys, out: cn };
+});
+
+/** Two letters together, or the "s" in "30s". */
+const english = /[A-Za-z]{2}|\d ?s\b/;
+/** Words that stay as they are in Chinese. */
+const KEEP = /Form Coach|iPhone|Safari|Anthropic|AI\b|Expo Go/g;
+
+function rule(t: string, loose: boolean): string | null {
+  for (const { test, keys, out } of RULES) {
+    const m = test.exec(t); if (!m) continue;
+    const values: Record<string, string> = {}; let ok = true;
+    keys.forEach((k, i) => { const v = m[i + 1]; const done = k === 'name' || k === 'n' || k === 'm' ? v : whole(v, false); if (done === null && !loose) ok = false; values[k] = done ?? v; });
+    // A name in the middle of a sentence must not swallow the sentences after it.
+    if (ok && !(values.name && /[.!?]\s/.test(values.name))) return out.replace(/\{(\w+)\}/g, (_, k: string) => values[k]);
+  }
+  return null;
+}
+/** Joins neighboring pieces, longest first, so "push-up, deadlift, overhead combo" stays one exercise. */
+function pieces(parts: string[], glue: string, join: string): string | null {
+  const out: string[] = [];
+  for (let i = 0; i < parts.length;) {
+    let hit: string | null = null; let j = Math.min(parts.length, i + MAX_RUN);
+    for (; j > i; j--) { hit = j - i === parts.length ? null : whole(parts.slice(i, j).join(glue), false, j - i > 1); if (hit !== null) break; }
+    if (hit === null) return null;
+    out.push(hit); i = j;
+  }
+  return out.join(join);
+}
+function one(t: string): string | null {
+  if (!english.test(t.replace(KEEP, ''))) return t;
+  const hit = PHRASES.get(clean(t)); if (hit) return hit;
+  return rule(t, false);
+}
+/** Translates all of it, or returns null. `solid` means do not take it apart. */
+function whole(t: string, loose: boolean, solid = false): string | null {
+  const direct = one(t); if (direct !== null) return direct;
+  const end = /^([\s\S]+)([.!])$/.exec(t);
+  if (end) { const inner = one(end[1]); if (inner !== null) return inner + (/[。！？”]$/.test(inner) ? '' : end[2] === '.' ? '。' : '！'); }
+  if (solid) return null;
+  const sentences = t.split(/([.!?]["”)]?)\s+/); const list: string[] = [];
+  for (let i = 0; i < sentences.length; i += 2) if (sentences[i]) list.push(sentences[i] + (sentences[i + 1] ?? ''));
+  if (list.length > 1) { const r = pieces(list, ' ', ''); if (r !== null) return r; if (loose) return list.map((x) => whole(x, true) ?? x).join(''); }
+  const body = end ? end[1] : t; const stop = end ? '。' : '';
+  for (const [by, join] of [[', ', '、'], ['; ', '；'], [' and ', '和'], [' or ', '或']] as const) { const p = body.split(by); if (p.length > 1) { const r = pieces(p, by, join); if (r !== null) return r + stop; } }
+  return loose ? rule(body, true) ?? null : null;
+}
+
+const cache = new Map<string, string | null>();
+/** Chinese for an English phrase from the app, or null when there is none. */
+export function toZh(text: string): string | null {
+  const t = text.trim(); if (!t) return text;
+  let r = cache.get(t);
+  if (r === undefined) { if (cache.size > 4000) cache.clear(); r = whole(t, false); cache.set(t, r); }
+  return r;
+}
+/** Text for the screen in the chosen language. Anything unknown, such as her own words, is shown as it is. */
+export function tr(text: string): string {
+  if (lang === 'en' || !text) return text;
+  return toZh(text) ?? whole(text.trim(), true) ?? text;
+}

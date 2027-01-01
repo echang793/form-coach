@@ -100,8 +100,8 @@ function History() {
     <Card style={{ gap: 12 }}>
       {list.slice(0, count).map((w, i) => (
         <View key={w.id} style={{ gap: 8 }}>{i > 0 && <Rule />}
-          <Row><View style={{ flex: 1 }}><T b>{w.title}</T><T s="small" c={C.soft}>{when(w.date)}{w.minutes ? `, ${w.minutes} minutes` : ''}</T></View><Btn kind="text" label={open === w.id ? 'Close' : 'Details'} onPress={() => setOpen(open === w.id ? null : w.id)} /></Row>
-          {open === w.id && <View style={{ gap: 6 }}>{line(w).map((l) => <T key={l}>{l}</T>)}{w.notes ? <T>{w.notes}</T> : null}<Btn kind="text" label="Delete workout" onPress={() => confirm('Delete this workout?', 'Your bests and next workout will be worked out again without it.', 'Delete', () => update((o) => ({ ...o, workouts: o.workouts.filter((x) => x.id !== w.id) })))} style={{ alignSelf: 'flex-start' }} /></View>}
+          <Row><View style={{ flex: 1 }}><T b>{w.title}</T><T s="small" c={C.soft}>{when(w.date)}{w.minutes ? `, ${w.minutes} minutes` : ''}</T></View><Btn kind="text" label={open === w.id ? 'Hide' : 'Details'} onPress={() => setOpen(open === w.id ? null : w.id)} /></Row>
+          {open === w.id && <View style={{ gap: 6 }}>{line(w).map((l) => <T key={l}>{l}</T>)}{w.notes ? <T raw>{w.notes}</T> : null}<Btn kind="text" label="Delete workout" onPress={() => confirm('Delete this workout?', 'Your bests and next workout will be worked out again without it.', 'Delete', () => update((o) => ({ ...o, workouts: o.workouts.filter((x) => x.id !== w.id) })))} style={{ alignSelf: 'flex-start' }} /></View>}
         </View>
       ))}
       {list.length > count && <Btn kind="line" label="Show older workouts" onPress={() => setCount(count + 20)} />}

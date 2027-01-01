@@ -8,6 +8,7 @@ import { ComponentRef, useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, useColorScheme, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { FormId } from './src/engine/types';
+import { phoneLang, setLang, tr } from './src/i18n';
 import { Check } from './src/screens/Check';
 import { Coach, Composer } from './src/screens/Coach';
 import { Onboarding, Profile } from './src/screens/Profile';
@@ -16,7 +17,7 @@ import { Today } from './src/screens/Today';
 import { notify } from './src/notify';
 import { load, setErrorHandler, useStore } from './src/store';
 import { Install, needsInstall } from './src/ui/Install';
-import { Btn, C, FONT, Icon, onToTop, T } from './src/ui/kit';
+import { LangToggle, Btn, C, FONT, Icon, onToTop, T, font } from './src/ui/kit';
 import { setMode } from './src/ui/theme';
 
 const TABS = { today: 'Today', check: 'Form', progress: 'Progress', coach: 'Coach', profile: 'Profile' } as const;
@@ -26,6 +27,9 @@ export default function App() {
   const s = useStore(); const phone = useColorScheme();
   const mode = s.theme === 'auto' ? (phone === 'dark' ? 'dark' : 'light') : s.theme;
   setMode(mode); // before anything below reads a color
+  const lang = s.lang ?? phoneLang();
+  setLang(lang); // before anything below reads a word
+  useEffect(() => { if (Platform.OS === 'web') document.documentElement.lang = lang === 'zh' ? 'zh-Hans' : 'en'; }, [lang]);
   const [fonts, fontError] = useFonts({ Roboto_400Regular, Roboto_600SemiBold, Roboto_700Bold, Roboto_900Black });
   const [ready, setReady] = useState<'loading' | 'yes' | 'failed'>('loading');
   const [tab, setTab] = useState<Tab>('today');
@@ -48,7 +52,8 @@ export default function App() {
       <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
       <SafeAreaView style={{ flex: 1, backgroundColor: ground }} edges={['top']}>
         <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
-          <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingBottom: 44, width: '100%', maxWidth: 520, alignSelf: 'center' }}>
+          {go && <View style={{ width: '100%', maxWidth: 520, alignSelf: 'center', paddingHorizontal: 20, paddingTop: 6 }}><LangToggle ground={ground === C.bg ? C.wash : C.card} /></View>}
+          <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingTop: 12, paddingBottom: 44, width: '100%', maxWidth: 520, alignSelf: 'center' }}>
             {ready === 'failed' ? <View style={{ gap: 16 }}><T s="title">Your data didn't open</T><T>Nothing was deleted. Try again, or restart the app.</T><Btn label="Try again" onPress={open} /></View>
               : !go ? null
               : !s.profile && install ? <Install onSkip={() => setInstall(false)} />
@@ -66,7 +71,7 @@ export default function App() {
             {(Object.keys(TABS) as Tab[]).map((t) => (
               <Pressable key={t} accessibilityRole="tab" accessibilityState={{ selected: tab === t }} aria-selected={tab === t} onPress={() => setTab(t)} style={{ flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center', gap: 3 }}>
                 <View style={{ width: 56, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: tab === t ? C.sky : 'transparent' }}><Icon name={t} color={tab === t ? C.ink : C.soft} w={2} /></View>
-                <Text style={{ fontSize: 13, fontFamily: tab === t ? FONT.bold : FONT.body, color: tab === t ? C.ink : C.soft }} numberOfLines={1}>{TABS[t]}</Text>
+                <Text style={{ fontSize: 13, ...font(tab === t ? FONT.bold : FONT.body), color: tab === t ? C.ink : C.soft }} numberOfLines={1}>{tr(TABS[t])}</Text>
               </Pressable>
             ))}
           </View>

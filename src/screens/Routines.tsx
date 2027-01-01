@@ -1,10 +1,11 @@
+import { tr } from '../i18n';
 import { useEffect, useState } from 'react';
 import { TextInput, View } from 'react-native';
 import { byId, LIBRARY, Pattern } from '../coach/library';
 import { allowed } from '../coach/planner';
 import { Routine } from '../coach/state';
 import { newId, update, useStore } from '../store';
-import { Btn, C, Card, FONT, Row, scrollToTop, Step, T } from '../ui/kit';
+import { Btn, C, Card, FONT, Row, scrollToTop, Step, T, font } from '../ui/kit';
 import { Thumb } from './Today';
 import { confirm } from './Profile';
 
@@ -27,7 +28,7 @@ export function RoutineEditor({ start, onClose }: { start: Routine; onClose: () 
   return (
     <View style={{ gap: 16 }}>
       <T s="title">{saved ? 'Edit workout' : 'New workout'}</T>
-      <TextInput accessibilityLabel="Workout name" value={r.name} onChangeText={(name) => setR({ ...r, name })} maxLength={40} placeholder="Name, such as Pull day" placeholderTextColor={C.soft} style={{ backgroundColor: C.card, borderRadius: 24, paddingHorizontal: 20, minHeight: 56, fontSize: 18, fontFamily: FONT.body, color: C.ink }} />
+      <TextInput accessibilityLabel={tr('Workout name')} value={r.name} onChangeText={(name) => setR({ ...r, name })} maxLength={40} placeholder={tr('Name, such as Pull day')} placeholderTextColor={C.soft} style={{ backgroundColor: C.card, borderRadius: 24, paddingHorizontal: 20, minHeight: 56, fontSize: 18, ...font(FONT.body), color: C.ink }} />
       {r.items.map((i, k) => {
         const ex = byId(i.id); if (!ex) return null;
         return (

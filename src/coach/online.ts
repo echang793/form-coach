@@ -1,11 +1,12 @@
 import { FORMS } from '../engine/forms';
+import { getLang } from '../i18n';
 import { amount } from './feedback';
 import { nextSession } from './planner';
 import { STEP_INFO } from './pullups';
 import { bests, showBest } from './records';
 import { AVOIDS, EQUIPS, GOALS, Msg, State } from './state';
 
-export type Ask = { code: string; message: string; basic: string; facts: string; history: { from: 'you' | 'coach'; text: string }[] };
+export type Ask = { code: string; message: string; basic: string; facts: string; lang: 'en' | 'zh'; history: { from: 'you' | 'coach'; text: string }[] };
 
 /** Everything the online coach is told. Her name, pictures, videos and workout notes are left out on purpose. */
 export function facts(s: State): string {
@@ -25,13 +26,13 @@ export function facts(s: State): string {
 }
 /** Only messages already shared with the online coach are sent again as history. */
 export const buildAsk = (message: string, basic: string, s: State): Ask => ({
-  code: s.online.code.trim(), message, basic, facts: facts(s),
+  code: s.online.code.trim(), message, basic, facts: facts(s), lang: getLang(),
   history: s.chat.filter((m: Msg) => m.online).slice(-6).map(({ from, text }) => ({ from, text: text.slice(0, 1500) })),
 });
 /** Accepts a normal answer and rejects anything empty, oversized or giving calorie numbers. */
 export function checkAnswer(data: unknown): string | null {
   const text = data && typeof data === 'object' && 'text' in data && typeof data.text === 'string' ? data.text.trim() : '';
-  if (!text || text.length > 3000 || /\d[\d,]*\s*(k?cal\b|calories)/i.test(text)) return null;
+  if (!text || text.length > 3000 || /\d[\d,]*\s*(k?cal\b|calories)|\d\s*(大卡|千卡|卡路里|卡(?!片))/i.test(text)) return null;
   return text;
 }
 export async function askOnline(url: string, ask: Ask, get: typeof fetch = fetch): Promise<{ ok: true; text: string } | { ok: false; why: string }> {

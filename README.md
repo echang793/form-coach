@@ -76,3 +76,7 @@ Technique was checked against:
 - O2 Fitness and Motra guides for the captain's chair raise (general fitness sites, not a certifying body)
 
 The remaining exercises follow common coaching practice and have not been checked against a named source. No trainer has reviewed the app.
+
+## Chinese
+
+The app is written, saved and tested in English. `src/i18n` turns it into Simplified Chinese when it is shown, so old workouts and form checks switch language too. Fixed phrases are in `zh.json` and phrases with numbers or names in them are in `index.ts`. `tests/i18n.test.ts` fails when new text has no Chinese. The translation has not been reviewed by a native-speaking trainer.

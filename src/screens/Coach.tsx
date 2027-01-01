@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { useState, useSyncExternalStore } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { reply, safety } from '../coach/chat';
@@ -6,7 +7,7 @@ import { addSwap } from '../coach/planner';
 import { Action, Msg } from '../coach/state';
 import { getState, newId, update, useStore } from '../store';
 import { COACH_URL } from '../config';
-import { Btn, C, Face, FONT, T } from '../ui/kit';
+import { Btn, C, Face, FONT, T, font } from '../ui/kit';
 
 const IDEAS = ["What's my next workout?", 'How was my form?', 'Swap push-ups', 'How should I film a squat?'];
 let waiting = false; const watchers = new Set<() => void>();
@@ -45,13 +46,13 @@ export function Coach({ go }: { go: (t: Extract<Action, { kind: 'go' }>['to']) =
       {live ? <T s="small" c={C.soft}>Online coach is on. It uses AI and can be wrong. Messages about pain or emergencies are answered on this phone and not sent.</T>
         : !s.chat.length && <T c={C.soft}>Ask about your workouts, form or exercises. I'm a simple coach that runs on this phone, so I work offline, and I'll say when I don't know.</T>}
       {s.chat.map((m) => (m.from === 'you'
-        ? <View key={m.id} style={{ alignSelf: 'flex-end', maxWidth: '84%', backgroundColor: C.primary, paddingHorizontal: 18, paddingVertical: 12, borderRadius: 26, borderBottomRightRadius: 8 }}><T c={C.onPrimary}>{m.text}</T></View>
+        ? <View key={m.id} style={{ alignSelf: 'flex-end', maxWidth: '84%', backgroundColor: C.primary, paddingHorizontal: 18, paddingVertical: 12, borderRadius: 26, borderBottomRightRadius: 8 }}><T raw c={C.onPrimary}>{m.text}</T></View>
         : <View key={m.id} style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-end', maxWidth: '94%' }}><Face />
             <View style={{ flexShrink: 1, backgroundColor: C.card, paddingHorizontal: 18, paddingVertical: 14, borderRadius: 26, borderBottomLeftRadius: 8, gap: 12 }}><T>{m.text}</T>
               {m.action && <Btn kind="line" style={{ alignSelf: 'flex-start', minHeight: 46, paddingVertical: 8 }} disabled={m.action.kind === 'swap' && m.action.used} label={m.action.kind === 'swap' && m.action.used ? 'Swapped' : m.action.label} onPress={() => act(m)} />}</View></View>
       ))}
       {busy && <T c={C.soft} accessibilityLiveRegion="polite">Thinking…</T>}
-      {!s.chat.length && <View style={{ alignItems: 'flex-start', gap: 10, marginTop: 6 }}>{IDEAS.map((q) => <Pressable key={q} accessibilityRole="button" onPress={() => send(q)} style={{ minHeight: 48, justifyContent: 'center', backgroundColor: C.card, borderRadius: 24, paddingHorizontal: 20 }}><T b>{q}</T></Pressable>)}</View>}
+      {!s.chat.length && <View style={{ alignItems: 'flex-start', gap: 10, marginTop: 6 }}>{IDEAS.map((q) => <Pressable key={q} accessibilityRole="button" onPress={() => send(tr(q))} style={{ minHeight: 48, justifyContent: 'center', backgroundColor: C.card, borderRadius: 24, paddingHorizontal: 20 }}><T b>{q}</T></Pressable>)}</View>}
     </View>
   );
 }
@@ -60,7 +61,7 @@ export function Composer() {
   const go = () => { if (busy) return; send(text); setText(''); };
   return (
     <View style={{ flexDirection: 'row', gap: 8, padding: 10, backgroundColor: C.bg }}>
-      <TextInput accessibilityLabel="Message to coach" value={text} onChangeText={setText} onSubmitEditing={go} returnKeyType="send" submitBehavior="submit" maxLength={500} placeholder="Ask your coach" placeholderTextColor={C.soft} style={{ flex: 1, minWidth: 0, backgroundColor: C.card, borderRadius: 28, paddingHorizontal: 20, minHeight: 56, fontSize: 17, fontFamily: FONT.body, color: C.ink }} />
+      <TextInput accessibilityLabel={tr('Message to coach')} value={text} onChangeText={setText} onSubmitEditing={go} returnKeyType="send" submitBehavior="submit" maxLength={500} placeholder={tr('Ask your coach')} placeholderTextColor={C.soft} style={{ flex: 1, minWidth: 0, backgroundColor: C.card, borderRadius: 28, paddingHorizontal: 20, minHeight: 56, fontSize: 17, ...font(FONT.body), color: C.ink }} />
       <Btn label="Send" onPress={go} disabled={busy || !text.trim()} />
     </View>
   );
