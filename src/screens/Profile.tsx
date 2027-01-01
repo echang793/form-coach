@@ -19,7 +19,7 @@ import { BodyFields, bodyReady, Draft, draftOf, emptyDraft, finished, GoalFields
 
 const FORM_NAMES = Object.fromEntries(FORM_LIST.map((f) => [f.id, f.name])) as Record<FormId, string>;
 /** Choosing an exercise also ticks the equipment it needs. */
-const NEEDS: Partial<Record<FormId, Equip[]>> = { pullup: ['bar'], kneeRaise: ['station'], curl: ['dumbbells'], complex: ['dumbbells'], rdl: ['dumbbells'] };
+const NEEDS: Partial<Record<FormId, Equip[]>> = { pullup: ['bar'], kneeRaise: ['station'], curl: ['dumbbells'], complex: ['dumbbells'], rdl: ['dumbbells'], 'db-press': ['dumbbells'], 'lateral-raise': ['dumbbells'], 'db-row': ['dumbbells'], 'hip-thrust': ['dumbbells', 'bench'] };
 const START: P = { name: '', goal: 'fitness', level: 1, days: 3, minutes: 30, equip: [], avoid: [], enjoys: [], mains: [], tone: 'gentle', units: 'lb' };
 
 const NameField = ({ p, set }: { p: P; set: (p: P) => void }) => <Ask q="What should I call you?"><TextInput accessibilityLabel={tr('Your name')} value={p.name} onChangeText={(name) => set({ ...p, name })} placeholder={tr('First name')} placeholderTextColor={C.soft} autoComplete="given-name" style={{ backgroundColor: C.card, borderRadius: 24, paddingHorizontal: 20, minHeight: 56, fontSize: 18, ...font(FONT.body), color: C.ink }} /></Ask>;

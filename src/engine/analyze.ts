@@ -1,4 +1,4 @@
-import { Body, FORMS, FormDef, hipLine, Part, plankEnd, Rep, workingArm } from './forms';
+import { Body, FORMS, FormDef, hipLine, Part, plankEnd, propped, Rep, workingArm } from './forms';
 import { dist, median, mid, quantile, toFrames } from './geometry';
 import { Analysis, CheckResult, ClipOutcome, ClipResult, FormId, Frame, JOINTS, Pose, RawClip, Status, Still, View } from './types';
 
@@ -9,12 +9,15 @@ const NAMES = { Sho: 'shoulders', Elb: 'elbows', Wri: 'hands', Hip: 'hips', Kne:
 const no = (title: string, fix: string): ClipOutcome => ({ ok: false, title, fix });
 const defined = (v: (number | null)[]) => v.filter((x): x is number => x !== null && Number.isFinite(x));
 
-function measure(frames: Frame[]): Body {
+function measure(frames: Frame[], def?: FormDef): Body {
   const len = (a: 'Sho' | 'Hip' | 'Kne' | 'Elb', b: 'Hip' | 'Kne' | 'Ank' | 'Elb' | 'Wri') =>
     quantile(defined(frames.map(({ p }) => { const q = mid(p, a); const r = mid(p, b); return q && r ? dist(q, r) : null; })), 0.9);
   const thigh = len('Hip', 'Kne');
-  const upper = len('Sho', 'Elb'); const fore = len('Elb', 'Wri');
-  return { torso: len('Sho', 'Hip'), thigh, leg: thigh + len('Kne', 'Ank'), upper, fore, arm: upper + fore };
+  // Arms that spread sideways have to be measured one at a time: the point between two elbows hides how long each arm is.
+  const one = (a: 'Sho' | 'Elb', b: 'Elb' | 'Wri') => quantile((['l', 'r'] as const).flatMap((s) => defined(frames.map(({ p }) => { const q = p[`${s}${a}`]; const r = p[`${s}${b}`]; return q && r ? dist(q, r) : null; }))), 0.9);
+  const upper = def?.arm ? one('Sho', 'Elb') : len('Sho', 'Elb'); const fore = def?.arm ? one('Elb', 'Wri') : len('Elb', 'Wri');
+  const moved = (s: 'l' | 'r') => { const v = defined(frames.map(({ p }) => { const q = p[`${s}Sho`]; const r = p[`${s}Elb`]; return q && r ? r.y - q.y : null; })); return v.length < frames.length * 0.3 ? 0 : quantile(v, 0.95) - quantile(v, 0.05); };
+  return { torso: len('Sho', 'Hip'), thigh, leg: thigh + len('Kne', 'Ank'), upper, fore, arm: upper + fore, busy: moved('l') >= moved('r') ? 'l' : 'r' };
 }
 
 /** Works out where the phone was from how wide the shoulders look. */
@@ -105,7 +108,7 @@ export function findReps(frames: (Frame | null)[], times: number[], def: FormDef
     reps.push({
       n: reps.length + 1, start: r.start, low, peak: Math.round((a + b) / 2), end: r.end, tPeak: times[Math.round((a + b) / 2)],
       down, up, hold: Math.max(0, times[b] - times[a] - 0.22 * (down + up)), seconds,
-      planted: moved('l') <= moved('r') ? 'l' : 'r', working: workingArm(frames[r.peak]!.p, body),
+      planted: moved('l') <= moved('r') ? 'l' : 'r', working: (def.arm ?? workingArm)(frames[r.peak]!.p, body),
     });
   });
   return reps;
@@ -164,14 +167,14 @@ function pictures(raw: RawClip, checks: CheckResult[], frames: (Frame | null)[],
   });
 }
 
-/** A plank has no reps, so it is judged second by second. */
+/** Planks have no reps, so they are judged second by second. */
 function analyzeHold(raw: RawClip, def: FormDef, frames: Frame[], avoid: string[], clip: number): ClipOutcome {
-  const rough = measure(frames);
+  const rough = measure(frames); const side = def.id === 'side-plank';
   const holding = frames.map(({ p }) => {
-    const s = mid(p, 'Sho'); const h = mid(p, 'Hip'); const e = mid(p, 'Elb'); const end = plankEnd(p);
+    const s = mid(p, 'Sho'); const h = mid(p, 'Hip'); const q = side ? propped(p) : null; const e = q?.e ?? mid(p, 'Elb'); const end = plankEnd(p);
     if (!s || !h || !end) return false;
     const low = Math.min(end.y, e?.y ?? end.y);
-    return Math.abs(s.y - h.y) < 0.6 * rough.torso && Math.abs(s.x - end.x) > 1.2 * rough.torso && s.y - low > 0.45 * rough.upper;
+    return Math.abs(s.y - h.y) < 0.6 * rough.torso && Math.abs(s.x - end.x) > 1.2 * rough.torso && (q?.s.y ?? s.y) - low > 0.45 * rough.upper;
   });
   // Longest stretch in position, forgiving flickers shorter than a second.
   let best = [0, -1]; let from = -1; let last = -1;
@@ -182,10 +185,12 @@ function analyzeHold(raw: RawClip, def: FormDef, frames: Frame[], avoid: string[
     if (frames[last].t - frames[from].t > (best[1] < 0 ? -1 : frames[best[1]].t - frames[best[0]].t)) best = [from, last];
   });
   const hold = best[1] < 0 ? 0 : frames[best[1]].t - frames[best[0]].t;
-  if (hold < 5) return no("I couldn't find a steady plank", `${def.filming} Hold for at least five seconds.`);
+  if (hold < 5) return no(`I couldn't find a steady ${def.name.toLowerCase()}`, `${def.filming} Hold for at least five seconds.`);
   const used = frames.slice(best[0], best[1] + 1).filter((_, i) => holding[best[0] + i]);
   const body = measure(used);
-  if (findView(used, body.torso, true) !== 'side') return no("I can't judge this from that angle", def.filming);
+  // Shoulders on top of each other mean a side plank. In a normal plank seen from the side they overlap.
+  const seen = findView(used, body.torso, true); const view: View = side && seen !== 'side' ? 'front' : seen;
+  if (!def.checks.some((c) => c.views.includes(view))) return no("I can't judge this from that angle", def.filming);
   const begin = used[0].t;
   const checks: CheckResult[] = []; const unseen: ClipResult['unseen'] = [];
   const rep = {} as Rep; // holds have no reps, and plank checks never read this
@@ -212,7 +217,7 @@ function analyzeHold(raw: RawClip, def: FormDef, frames: Frame[], avoid: string[
     const v = defined(used.filter((f) => f.t - begin >= s && f.t - begin < s + 1).map((f) => hipLine(f.p)));
     trace.push(v.length ? Math.round(median(v) * 1000) / 1000 : trace[s - 1] ?? 0);
   }
-  return { ok: true, view: 'side', reps: 0, hold: Math.round(hold), trace, avgRepSeconds: 0, checks, unseen, stills: pictures(raw, checks, used, clip, (c) => c.label) };
+  return { ok: true, view, reps: 0, hold: Math.round(hold), trace, avgRepSeconds: 0, checks, unseen, stills: pictures(raw, checks, used, clip, (c) => c.label) };
 }
 
 /** Splits each round of the combo into push-up, lift, standing and raise. */
@@ -282,20 +287,26 @@ export function analyzeClip(raw: RawClip, form: FormId, avoid: string[] = [], cl
   if (def.mode === 'combo') return analyzeCombo(raw, def, frames, avoid, clip);
 
   const wrong = () => no(`This doesn't look like a ${def.name.toLowerCase()}`, 'Check that you picked the right exercise and that the video is the right way up.');
-  const rough = measure(frames);
+  const rough = measure(frames, def);
   const placed = def.gate ? frames.map((f) => (def.gate!(f.p, rough) ? f : null)) : frames;
-  if (placed.filter((f) => f).length < 20) return wrong();
+  if (placed.filter((f) => f).length < Math.max(20, def.gate ? frames.length * 0.25 : 0)) return wrong();
   const inSet = duringSet(placed, def);
   const used = inSet.filter((f): f is Frame => f !== null);
   if (used.length < 20) return no("I couldn't follow your movement", 'Prop the phone somewhere steady and stay in one spot during the set.');
-  const body = measure(used);
+  const body = measure(used, def);
   const flat = median(defined(used.map(({ p }) => { const s = mid(p, 'Sho'); const h = mid(p, 'Hip'); return s && h ? Math.abs(s.y - h.y) / body.torso : null; })));
-  if (def.floor ? flat > 0.8 : flat < 0.35) return wrong();
+  const [least, most] = def.flat ?? (def.floor ? [0, 0.8] : [0.35, 9]);
+  if (flat > most || flat < least) return wrong();
+  // On her feet or hanging, the hips are well above the ankles. On the floor or a bench they are not.
+  const height = defined(used.map(({ p }) => { const h = mid(p, 'Hip'); const a = mid(p, 'Ank'); return h && a ? (h.y - a.y) / body.torso : null; }));
+  if (!def.floor && !def.flat && height.length > used.length * 0.5 && median(height) < 0.6) return wrong();
   const view = findView(used, body.torso, def.floor);
   if (!def.checks.some((c) => !TIMING.includes(c.id) && c.views.includes(view))) return no("I can't judge this from that angle", def.filming);
 
   const reps = findReps(inSet, frames.map((f) => f.t), def, body);
   if (reps.length < 2) return no(reps.length ? 'I only found one rep' : "I couldn't find any reps", 'Film at least three full reps, pausing briefly between each one.');
+  const poses = (a: number, b: number) => inSet.slice(a, b + 1).flatMap((f) => (f ? [f.p] : []));
+  if (def.real && reps.filter((r) => def.real!({ low: inSet[r.low]!.p, top: inSet[r.peak]!.p, during: poses(r.start, r.end), body, arm: r.working })).length < reps.length / 2) return wrong();
   return { ok: true, view, reps: reps.length, avgRepSeconds: median(reps.map((r) => r.seconds)), ...judge(raw, def, view, { main: reps }, inSet, body, avoid, clip) };
 }
 

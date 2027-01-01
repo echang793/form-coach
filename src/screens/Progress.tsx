@@ -7,6 +7,7 @@ import { FORMS } from '../engine/forms';
 import { Analysis, FormId } from '../engine/types';
 import { update, useStore } from '../store';
 import { Btn, C, Card, Meter, Pick, Row, Rule, Scene, scrollToTop, Seg, Step, StillView, T, Tint, Trend, when } from '../ui/kit';
+import { LYING } from '../ui/moves';
 import { BestRow, Thumb } from './Today';
 import { removeAnalysis, Result } from './Check';
 import { confirm } from './Profile';
@@ -42,7 +43,7 @@ export function Progress({ goCheck }: { goCheck: () => void }) {
         {forms.length > 1 && <Pick options={Object.fromEntries(forms.map((f) => [f, FORMS[f].name])) as Record<FormId, string>} value={[form]} onChange={([f]) => setPicked(f)} />}
         {list.length > 1 && start.stills[0] && now.stills[0] && <Card>
           <T s="head">First and latest</T>
-          <View style={{ flexDirection: 'row', gap: 10 }}>{[start, now].map((a, i) => <View key={a.id} style={{ gap: 6 }}><StillView still={a.stills[0]} form={a.form} width={(w - 46) / 2} height={(w - 46) * (['plank', 'pushup', 'bridge'].includes(a.form) ? 0.34 : 0.6)} tint={i ? 'mint' : 'peach'} /><T s="small" c={C.soft}>{when(a.date)}</T></View>)}</View>
+          <View style={{ flexDirection: 'row', gap: 10 }}>{[start, now].map((a, i) => <View key={a.id} style={{ gap: 6 }}><StillView still={a.stills[0]} form={a.form} width={(w - 46) / 2} height={(w - 46) * (LYING.includes(a.form) ? 0.34 : 0.6)} tint={i ? 'mint' : 'peach'} /><T s="small" c={C.soft}>{when(a.date)}</T></View>)}</View>
         </Card>}
         {list.filter((a) => a.hold).length > 1 && <Card><T s="head">Time held</T><T c={C.soft}>Was: {list[0].hold} seconds. Now: {now.hold} seconds.</T><Trend points={list.map((a) => a.hold ?? 0)} width={w - 36} minSpan={20} /></Card>}
         {FORMS[form].checks.map((c) => {
@@ -67,10 +68,10 @@ export function Progress({ goCheck }: { goCheck: () => void }) {
 }
 
 /** The library exercise that stands for each main exercise when setting a goal. */
-const GOAL_FOR: Partial<Record<FormId, string>> = { plank: 'plank', pullup: 'pullup', kneeRaise: 'knee-raise', pushup: 'pushup', squat: 'bw-squat', lunge: 'reverse-lunge', bridge: 'glute-bridge', curl: 'curl', complex: 'complex', rdl: 'rdl' };
+const GOAL_FOR: Record<FormId, string> = { plank: 'plank', pullup: 'pullup', kneeRaise: 'knee-raise', pushup: 'pushup', squat: 'bw-squat', lunge: 'reverse-lunge', bridge: 'glute-bridge', curl: 'curl', complex: 'complex', rdl: 'rdl', 'db-press': 'db-press', 'lateral-raise': 'lateral-raise', 'side-plank': 'side-plank', 'hip-thrust': 'hip-thrust', 'db-row': 'db-row' };
 function Goals() {
   const s = useStore(); const p = s.profile!; const best = bests(s.workouts);
-  const ids = p.mains.map((m) => GOAL_FOR[m]!); const others = Object.values(best).filter((b) => !ids.includes(b.id));
+  const ids = p.mains.map((m) => GOAL_FOR[m]); const others = Object.values(best).filter((b) => !ids.includes(b.id));
   const set = (id: string, v: number | null) => update((o) => { const targets = { ...o.targets }; if (v === null) delete targets[id]; else targets[id] = v; return { ...o, targets }; });
   if (!ids.length && !others.length) return <T s="lead">Choose your main exercises in Profile, and you can set a goal for each one here.</T>;
   const look: [Tint, string][] = [['mint', C.good], ['peach', C.fix], ['lilac', C.violet], ['sky', C.primary]];

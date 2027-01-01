@@ -1,7 +1,7 @@
 import { byId } from '../coach/library';
-import { FormId } from '../engine/types';
+import { FormId, Joint, Still } from '../engine/types';
 import { FORMS } from '../engine/forms';
-import { aimKnee, at, backward, bell, bend, BOX, BRIDGE, bridgePose, clamp01, comboAt, comboLength, comboPose, dot, ease, fill, fist, FOOT, FOR, forward, hingePose, KEY, limb, limbTo, line, lungePose, mix, mixN, Node, P2, person, plankLine, plankPose, polar, Pose, pose, pullup, pushupPose, raisePose, rig, SHI, squatPose, THI, TOR, UP, UPP } from './figure';
+import { aimKnee, at, backward, bell, bend, BOX, BRIDGE, bridgePose, clamp01, comboAt, comboLength, comboPose, dot, ease, fill, fist, FOOT, FOR, forward, fromStill, hingePose, KEY, limb, limbTo, line, lungePose, mix, mixN, Node, Options, P2, person, plankLine, plankPose, polar, Pose, Drawn, pose, pullup, pushupPose, raisePose, rig, SHI, squatPose, THI, TOR, UP, UPP } from './figure';
 import { Look } from './theme';
 
 /**
@@ -47,6 +47,15 @@ const walk = (e: number, c: Look, high: number, drive: number): Pose => {
   const sw = (d: number) => ({ a: [drive * u * d + 3, d > 0 ? drive * u + mixN(8, 82, u) : -drive * u * 0.75 + mixN(8, 62, u)] as [number, number] });
   return { nodes: rig(c, { hip: UP, lean: 1, leg: near ? up : flat, leg2: near ? flat : up, arm: sw(near ? -1 : 1), arm2: sw(near ? 1 : -1), foot: near ? 8 * u : 0, foot2: near ? 0 : 8 * u }) };
 };
+const rowPose = (e: number, c: Look, o: Options = {}): Node[] => {
+  const hip: P2 = [-46, -166]; const S = polar(hip, 180 - 76, TOR); const [, w] = limbTo(S, [mixN(48, -4, e), mixN(-83, -146, e)], UPP, FOR, 1);
+  return [...bench(24, 120, -86, c), ...rig(c, { hip, lean: 76, leg: { to: [-34, -14] }, leg2: { to: [-68, -14] }, arm: { to: w }, arm2: { to: [66, -94] }, tilt: -14, ...o }), ...at(w[0], w[1] + 4, 0, bell(c)), ...at(w[0], w[1] + 4, 0, [box(-9, -7, 18, 14, 6, c.skin)])];
+};
+/** `l` is the torso angle: -90 is level. */
+const thrustPose = (l: number, c: Look, o: Options = {}): Node[] => {
+  const H = polar([2, -99], -l, TOR); const n = (-l * Math.PI) / 180; const top: P2 = [H[0] - 6 - 27 * Math.cos(n), H[1] - 27 * Math.sin(n)];
+  return [...bench(-92, 100, -80, c), ...rig(c, { hip: H, lean: l, leg: { to: [187, -14] }, arm: { to: p2(top, -10, 4) }, ...o }), ...at(top[0], top[1], 0, bell(c)), ...at(top[0], top[1], 0, [box(-9, -8, 18, 13, 6, c.skin)])];
+};
 /** Straight body against a wall or bench, turning around the feet. */
 const slant = (hand: P2, foot: P2, from: number, to: number, e: number, c: Look, turn: number, toes: number): Node[] => {
   const l = mixN(from, to, e); const hip = polar(foot, 180 - l, THI + SHI - 0.1); return rig(c, { hip, lean: l, leg: { to: foot }, arm: { to: hand }, foot: toes, tilt: -4, hand: 'palm', handTurn: turn });
@@ -71,7 +80,7 @@ export const MOVES: Record<string, Move> = {
   'incline-pushup': { box: [-150, -290, 380, 300], key: 0.9, draw: (e, c) => ({ nodes: [...bench(88, 122, -92, c), ...slant([128, -100], [-92, -20], 47, 62, e, c, 0, 52)] }) },
   'db-floor-press': { box: [-116, -170, 344, 184], key: 0.1, draw: (e, c) => { const E = polar([0, -30], mixN(176, 72, e), UPP); return { nodes: rig(c, { hip: [95.9, -28], lean: -88.8, leg: { to: BRIDGE.foot }, arm: { to: polar(E, 180, FOR) }, bell: true }), floor: mat(-100, 320) }; } },
   'chest-press': { box: [-70, -290, 250, 300], key: 0.95, draw: (e, c) => { const h: P2 = [mixN(34, 103, e), -148]; return { nodes: [...seat(c), box(132, -230, 11, 230, 4, c.metal2), cable(h, [136, -148], c), ...rig(c, { hip: [0, -78], lean: 0, leg: { to: [84, -14] }, arm: { to: h } }), dot(h[0] + 3, h[1], 7, 7, c.metal)] }; } },
-  'db-row': { box: [-116, -300, 280, 310], key: 0.95, draw: (e, c) => { const hip: P2 = [-46, -166]; const S = polar(hip, 180 - 76, TOR); const [, w] = limbTo(S, [mixN(48, -4, e), mixN(-83, -146, e)], UPP, FOR, 1); return { nodes: [...bench(24, 120, -86, c), ...rig(c, { hip, lean: 76, leg: { to: [-34, -14] }, leg2: { to: [-68, -14] }, arm: { to: w }, arm2: { to: [66, -94] }, tilt: -14 }), ...at(w[0], w[1] + 4, 0, bell(c)), ...at(w[0], w[1] + 4, 0, [box(-9, -7, 18, 14, 6, c.skin)])] }; } },
+  'db-row': { box: [-116, -300, 280, 310], key: 0.95, draw: (e, c) => ({ nodes: rowPose(e, c) }) },
   'band-row': { box: [-80, -372, 250, 382], key: 0.95, draw: (e, c) => { const h: P2 = [mixN(96, 26, e), mixN(-240, -224, e)]; return { nodes: [box(142, -330, 11, 330, 4, c.metal2), cord(h, [146, -240]), ...rig(c, { hip: [-4, -180], lean: 0, leg: { to: FOOT }, arm: { to: h } })] }; } },
   'cable-row': { box: [-90, -250, 330, 260], key: 0.95, draw: (e, c) => { const h: P2 = [mixN(102, 30, e), mixN(-136, -116, e)]; return { nodes: [box(-36, -50, 104, 13, 6, c.metal), box(0, -40, 10, 40, 3, c.metal2), box(166, -92, 11, 72, 5, c.metal2), box(212, -200, 11, 200, 4, c.metal2), cable(h, [214, -122], c), ...rig(c, { hip: [0, -72], lean: 0, leg: { to: [148, -60] }, arm: { to: h }, foot: -72 }), dot(h[0] + 2, h[1], 6, 6, c.metal)] }; } },
   'lat-pulldown': { box: [-80, -380, 200, 390], key: 0.95, draw: (e, c) => { const h: P2 = [mixN(26, 27, e), mixN(-276, -178, e)]; return { nodes: [box(-34, -58, 82, 14, 7, c.metal), box(-4, -46, 10, 46, 3, c.metal2), box(24, -118, 40, 14, 7, c.metal), cable([28, -372], h, c), ...rig(c, { hip: [0, -78], lean: mixN(0, -9, e), leg: { to: [84, -14] }, arm: { to: h }, tilt: 6 * e }), ...barEnd(h[0] + 2, h[1] - 3, c)] }; } },
@@ -85,7 +94,7 @@ export const MOVES: Record<string, Move> = {
   'leg-curl': { box: [-300, -200, 400, 210], key: 0.95, draw: (e, c) => { const H: P2 = [-95, -100]; const A = polar(polar(H, -91, THI), mixN(-88, -176, e), SHI); return { nodes: [...bench(-190, 214, -80, c), dot(A[0] + mixN(2, 15, e), A[1] - mixN(15, 2, e), 10, 10, c.metal), ...rig(c, { hip: H, lean: 89, leg: { a: [-91, mixN(-88, -176, e)] }, leg2: { a: [-90, mixN(-87, -175, e)] }, arm: { a: [-30, 32] }, foot: mixN(92, 4, e), tilt: -8 })] }; } },
   'short-bridge': { box: BOX.bridge, key: 1, draw: (e, c) => ({ nodes: bridgePose(e * 0.55, c), floor: mat(-100, 330) }) },
   'single-leg-bridge': { box: [-116, -190, 420, 204], key: 1, draw: (e, c) => { const y = mixN(-26, -65.5, e); const hip: P2 = [Math.sqrt(TOR * TOR - (y + 30) ** 2), y]; const [k] = limbTo(hip, BRIDGE.foot, THI, SHI, -1); const t = (Math.atan2(k[0] - hip[0], k[1] - hip[1]) * 180) / Math.PI; return { nodes: bridgePose(e, c, { leg2: { a: [t, t] }, foot2: -70 }), floor: mat(-100, 330) }; } },
-  'hip-thrust': { box: [-116, -200, 350, 210], key: 1, draw: (e, c) => { const l = mixN(-58, -90, e); const H = polar([2, -99], -l, TOR); const n = (-l * Math.PI) / 180; const top: P2 = [H[0] - 6 - 27 * Math.cos(n), H[1] - 27 * Math.sin(n)]; return { nodes: [...bench(-92, 100, -80, c), ...rig(c, { hip: H, lean: l, leg: { to: [187, -14] }, arm: { to: p2(top, -10, 4) }, tilt: mixN(20, 34, e) }), ...at(top[0], top[1], 0, bell(c)), ...at(top[0], top[1], 0, [box(-9, -8, 18, 13, 6, c.skin)])] }; } },
+  'hip-thrust': { box: [-116, -200, 350, 210], key: 1, draw: (e, c) => ({ nodes: thrustPose(mixN(-58, -90, e), c, { tilt: mixN(20, 34, e) }) }) },
   'side-steps': { box: [-120, -360, 240, 370], key: 0.8, alt: true, draw: (e, c) => { const s = e < 1 ? 1 : -1; const u = e < 1 ? e : e - 1; const H: P2 = [s * 24 * u, -168]; const S: P2 = [H[0], -264]; const L: P2 = [-24 - (s < 0 ? 48 * u : 0), -14]; const R: P2 = [24 + (s > 0 ? 48 * u : 0), -14]; const hands = (q: number): [P2, P2] => { const h: P2 = [S[0] + q * 9, -222]; return [bend([S[0] + q * 27, -257], h, UPP, FOR, q > 0 ? forward : backward), h]; }; return { nodes: front(c, { hip: H, sho: S, legs: [legF(-1, L, H, 14), legF(1, R, H, 14)], arms: [hands(-1), hands(1)] }) }; } },
   'straight-leg-raise': { box: [-66, -352, 270, 390], key: 1, draw: (e, c) => ({ nodes: raisePose(e, c, true) }) },
   'dead-bug': { box: [-140, -190, 450, 204], key: 0.95, alt: true, draw: (e, c) => ({ nodes: deadBug(e, c), floor: mat(-110, 380) }) },
@@ -111,9 +120,32 @@ export const MOVES: Record<string, Move> = {
 // ---- One way to ask for a picture, by exercise or by form check.
 export const formOf = (id: string): FormId => (id in FORMS ? (id as FormId) : byId(id)?.form ?? 'squat');
 const own = (id: string): Move | undefined => MOVES[id];
-export const drawMove = (id: string, e: number, c: Look): Pose => own(id)?.draw(e, c) ?? pose(formOf(id), e, c);
-export const moveBox = (id: string): Box => own(id)?.box ?? BOX[formOf(id)];
-export const moveKey = (id: string): number => own(id)?.key ?? KEY[formOf(id)];
+const base = (id: string) => formOf(id) as Drawn; // only asked when there is no entry above
+export const drawMove = (id: string, e: number, c: Look): Pose => own(id)?.draw(e, c) ?? pose(base(id), e, c);
+export const moveBox = (id: string): Box => own(id)?.box ?? BOX[base(id)];
+export const moveKey = (id: string): number => own(id)?.key ?? KEY[base(id)];
+
+/** Filmed lying down, so their pictures are wide and short. */
+export const LYING: string[] = ['plank', 'side-plank', 'pushup', 'bridge', 'hip-thrust'];
+type Drawing = NonNullable<ReturnType<typeof fromStill>>;
+/** A moment from her own clip, redrawn. Exercises filmed facing the phone are drawn from the front. */
+export function drawStill(still: Still, form: FormId, c: Look): Drawing | null {
+  const g = (n: Joint): P2 | null => { const p = still.pose[n]; return p ? [p[0] * still.aspect, p[1]] : null; };
+  const [ls, rs, lh, rh] = (['lSho', 'rSho', 'lHip', 'rHip'] as Joint[]).map(g);
+  const gap = (a: P2, b: P2) => Math.hypot(a[0] - b[0], a[1] - b[1]); const torso = ls && rs && lh && rh ? gap(mix(ls, rs, 0.5), mix(lh, rh, 0.5)) : 0;
+  const facing = form === 'lateral-raise' || form === 'side-plank' || (form === 'db-press' && !!ls && !!rs && gap(ls, rs) > 0.32 * torso);
+  if (!facing) return fromStill(still, form, c);
+  if (!ls || !rs || !lh || !rh) return null;
+  const H = mix(lh, rh, 0.5); const k = TOR / (torso || 1); const map = (p: P2): P2 => [(p[0] - H[0]) * k, (p[1] - H[1]) * k]; const S = map(mix(ls, rs, 0.5));
+  // Which arm and leg belong on which side of the spine, whatever way up the body is.
+  const L = map(ls); const order = ((L[0] - S[0]) * -S[1] + (L[1] - S[1]) * S[0] < 0 ? ['l', 'r'] : ['r', 'l']) as ['l' | 'r', 'l' | 'r'];
+  const pair = (a: string, b: string) => order.map((s) => [g(`${s}${a}` as Joint), g(`${s}${b}` as Joint)].map((p) => p && map(p))) as [[P2, P2], [P2, P2]];
+  const arms = pair('Elb', 'Wri'); const legs = pair('Kne', 'Ank'); const all = [S, ...arms.flat(), ...legs.flat()]; if (all.some((p) => !p)) return null;
+  const xs = [0, ...all.map((p) => p[0])]; const ys = [0, ...all.map((p) => p[1])]; const head = polar(S, 180 - (Math.atan2(S[0], -S[1]) * 180) / Math.PI, 62); xs.push(head[0]); ys.push(head[1]);
+  const bounds: [number, number, number, number] = [Math.min(...xs) - 34, Math.min(...ys) - 30, Math.max(...xs) - Math.min(...xs) + 68, Math.max(...ys) - Math.min(...ys) + 52];
+  const high = arms[0][0][1] < arms[1][0][1] ? arms[0] : arms[1];
+  return { nodes: front(c, { sho: S, hip: [0, 0], legs, arms, bells: form !== 'side-plank' }), box: bounds, map, arm: form === 'side-plank' ? undefined : { Elb: high[0], Wri: high[1] } };
+}
 
 const HOLDS = ['plank', 'knee-plank', 'side-plank', 'dead-hang', 'arm-circles', 'hip-flexor', 'calf-stretch', 'chest-opener'];
 const BEATS = ['jumping-jack', 'fast-march', 'step-jack'];
@@ -163,6 +195,11 @@ export const WRONG: Record<string, { at: number; draw: (c: Look) => Node[]; righ
   curl: [{ at: 0, right: 1, draw: (c) => rig(c, { hip: [10, -184], lean: -17, leg: { to: FOOT }, arm: { a: [2, 118] }, bell: true, tilt: 6 }) }, { at: 1, right: 1, draw: (c) => rig(c, { hip: UP, lean: 2, leg: { to: FOOT }, arm: { a: [58, 160] }, bell: true }) }, { at: 2, right: 0, draw: (c) => rig(c, { hip: UP, lean: 1, leg: { to: FOOT }, arm: { a: [3, 62] }, bell: true }) }],
   kneeRaise: [{ at: 0, right: 0, draw: (c) => raisePose(0, c, false, 30) }],
   pullup: [{ at: 0, right: 0, draw: (c) => pullup(0.42, c) }],
+  'db-press': [{ at: 0, right: 1, draw: (c) => rig(c, { hip: [15, -183], lean: -24, leg: { to: FOOT }, arm: { a: [168, 178] }, bell: true, tilt: 10 }) }],
+  'db-row': [{ at: 1, right: 0, draw: (c) => rowPose(0, c, { back: -24, tilt: 20 }) }],
+  'hip-thrust': [{ at: 0, right: 1, draw: (c) => thrustPose(-102, c, { tilt: 2, back: 16 }) }],
+  'lateral-raise': [{ at: 1, right: 1, draw: (c) => front(c, { bells: true, legs: feet(20), arms: [armF(-1, 128, 136), armF(1, 128, 136)] }) }],
+  'side-plank': [{ at: 0, right: 0, draw: (c) => front(c, { sho: [0, -84], hip: [-90, -32], legs: [[[-174, -17], [-256, -19]], [[-174, -31], [-252, -32]]], arms: [[[3, -16], [48, -11]], [[8, -160], [10, -186]]] }) }],
   complex: [{ at: 0, right: 6, draw: (c) => rig(c, { hip: [-52, -146], lean: 82, leg: { to: [-10, -14] }, arm: { to: [16, -30] }, bell: true, back: -26, tilt: 26 }) }, { at: 1, right: 10, draw: (c) => rig(c, { hip: [6, -184], lean: -18, leg: { to: [-6, -14] }, arm: { a: [172, 176] }, bell: true, tilt: 10 }) }],
 };
 WRONG['tempo-pushup'] = WRONG.pushup;

@@ -27,7 +27,7 @@ export const LIBRARY: Exercise[] = [
   x('tempo-pushup', 'Slow push-up', 'push', 3, 'Take three seconds to lower each push-up.', { form: 'pushup', loads: ['wrists', 'floor'] }),
   x('db-floor-press', 'Dumbbell floor press', 'push', 1, 'Lie down and press the dumbbells up. Let your upper arms touch the floor gently.', { equip: ['dumbbells'], weighted: true, loads: ['floor'] }),
   x('chest-press', 'Chest press machine', 'push', 1, 'Set the handles at mid-chest. Press without shrugging.', { equip: ['gym'], weighted: true }),
-  x('db-row', 'One-arm dumbbell row', 'pull', 1, 'Support yourself on a bench or chair with a flat back. Pull your elbow toward your hip.', { equip: ['dumbbells'], weighted: true, loads: ['hinge'], sides: true }),
+  x('db-row', 'One-arm dumbbell row', 'pull', 1, 'Support yourself on a bench or chair with a flat back. Pull your elbow toward your hip.', { form: 'db-row', equip: ['dumbbells'], weighted: true, loads: ['hinge'], sides: true }),
   x('band-row', 'Band row', 'pull', 1, 'Anchor the band at chest height. Pull your elbows back and pause.', { equip: ['bands'] }),
   x('cable-row', 'Seated cable row', 'pull', 1, 'Sit tall. Pull to your ribs without leaning back.', { equip: ['gym'], weighted: true }),
   x('lat-pulldown', 'Lat pulldown', 'pull', 1, 'Pull the bar to your upper chest. Control it on the way up.', { equip: ['gym'], weighted: true, loads: ['overhead'] }),
@@ -44,21 +44,21 @@ export const LIBRARY: Exercise[] = [
   x('glute-bridge', 'Glute bridge', 'glute', 1, 'Push through your heels until shoulders, hips and knees line up.', { form: 'bridge', loads: ['floor'] }),
   x('short-bridge', 'Short-range glute bridge', 'glute', 1, 'Lift only as high as feels easy and pause.', { loads: ['floor'] }),
   x('single-leg-bridge', 'Single-leg glute bridge', 'glute', 3, 'Keep your hips level as you lift on one leg.', { loads: ['floor'], sides: true }),
-  x('hip-thrust', 'Dumbbell hip thrust', 'glute', 2, 'Upper back on a bench, dumbbell on your hips. Pause at the top.', { equip: ['dumbbells', 'bench'], weighted: true, loads: ['floor'] }),
+  x('hip-thrust', 'Dumbbell hip thrust', 'glute', 2, 'Upper back on a bench, dumbbell on your hips. Pause at the top.', { form: 'hip-thrust', equip: ['dumbbells', 'bench'], weighted: true, loads: ['floor'] }),
   x('side-steps', 'Side steps', 'glute', 1, 'Stay slightly bent and take slow steps to each side. Add a band if you have one.', { sides: true }),
   x('knee-raise', "Captain's chair leg raise", 'core', 2, 'Press your back into the pad. Lift your thighs to level, then lower slowly.', { form: 'kneeRaise', equip: ['station'] }),
   x('straight-leg-raise', "Captain's chair straight-leg raise", 'core', 3, 'Keep your legs long and lift without swinging.', { form: 'kneeRaise', equip: ['station'] }),
   x('dead-bug', 'Dead bug', 'core', 1, 'Press your lower back into the floor as you lower the opposite arm and leg.', { loads: ['floor'], sides: true }),
   x('knee-plank', 'Knee plank', 'core', 1, 'Make a straight line from shoulders to knees.', { form: 'plank', timed: true, loads: ['floor'] }),
   x('plank', 'Plank', 'core', 2, 'Make a straight line from shoulders to heels. Stop when your hips drop.', { form: 'plank', timed: true, loads: ['floor'] }),
-  x('side-plank', 'Side plank', 'core', 2, 'Stack your shoulder over your elbow. Knees down is fine.', { timed: true, loads: ['floor'], sides: true }),
+  x('side-plank', 'Side plank', 'core', 2, 'Stack your shoulder over your elbow. Knees down is fine.', { form: 'side-plank', timed: true, loads: ['floor'], sides: true }),
   x('standing-march', 'Slow standing march', 'core', 1, 'Stand tall and lift one knee at a time without swaying.', { sides: true }),
   x('curl', 'Bicep curl', 'arms', 1, 'Pin your elbows to your ribs and lower to straight arms each time.', { form: 'curl', equip: ['dumbbells'], weighted: true }),
   x('band-curl', 'Band curl', 'arms', 1, 'Stand on the band and curl without moving your elbows.', { equip: ['bands'] }),
   x('complex', 'Push-up, deadlift, overhead combo', 'complex', 3, 'Use flat-sided dumbbells that cannot roll. Do one push-up on them, step your feet in, stand up with a flat back, then raise the weights overhead.', { form: 'complex', equip: ['dumbbells'], weighted: true, loads: ['wrists', 'floor', 'hinge', 'overhead', 'deepKnee'] }),
   x('complex-knees', 'Combo with knee push-ups', 'complex', 2, 'Use flat-sided dumbbells that cannot roll. Drop to your knees for the push-up, then stand up with a flat back and raise the weights overhead.', { form: 'complex', equip: ['dumbbells'], weighted: true, loads: ['wrists', 'floor', 'hinge', 'overhead', 'deepKnee'] }),
-  x('db-press', 'Dumbbell overhead press', 'overhead', 2, 'Press straight up with your ribs down.', { equip: ['dumbbells'], weighted: true, loads: ['overhead'] }),
-  x('lateral-raise', 'Lateral raise', 'overhead', 1, 'Lift to shoulder height with soft elbows.', { equip: ['dumbbells'], weighted: true }),
+  x('db-press', 'Dumbbell overhead press', 'overhead', 2, 'Press straight up with your ribs down.', { form: 'db-press', equip: ['dumbbells'], weighted: true, loads: ['overhead'] }),
+  x('lateral-raise', 'Lateral raise', 'overhead', 1, 'Lift to shoulder height with soft elbows.', { form: 'lateral-raise', equip: ['dumbbells'], weighted: true }),
   x('arm-circles', 'Slow arm circles', 'overhead', 1, 'Make big, slow circles in both directions.', { loads: ['overhead'] }),
   x('hip-flexor', 'Half-kneeling hip stretch', 'mobility', 1, 'Kneel on one knee, tuck your hips under and shift forward gently.', { timed: true, loads: ['floor'], sides: true }),
   x('open-book', 'Open book rotation', 'mobility', 1, 'Lie on your side with your knees bent, then open your top arm behind you and follow it with your eyes.', { loads: ['floor'], sides: true }),
@@ -78,6 +78,6 @@ export const amountText = (ex: Exercise | undefined, n: number) => `${n} ${ex?.t
 export function hurtBy(id: string): string[] {
   const ex = byId(id); const forms: FormId[] = ex?.form === 'complex' ? ['complex', 'pushup', 'rdl'] : ex?.form ? [ex.form] : [];
   const pull = ['pullup', 'assisted-pullup', 'foot-pullup', 'slow-negative', 'dead-hang'];
-  const more: Partial<Record<FormId, string[]>> = { pullup: pull, complex: ['db-press', 'incline-pushup'], pushup: ['incline-pushup', 'wall-pushup'], bridge: ['short-bridge', 'single-leg-bridge', 'hip-thrust'], plank: ['side-plank'] };
+  const more: Partial<Record<FormId, string[]>> = { pullup: pull, complex: ['db-press', 'incline-pushup'], pushup: ['incline-pushup', 'wall-pushup'], bridge: ['short-bridge', 'single-leg-bridge', 'hip-thrust'], plank: ['side-plank'], 'db-press': ['complex', 'complex-knees'], 'hip-thrust': ['glute-bridge', 'short-bridge', 'single-leg-bridge'] };
   return [...new Set([id, ...(pull.includes(id) ? pull : []), ...forms.flatMap((f) => [...forForm(f).map((e) => e.id), ...(more[f] ?? [])])])];
 }

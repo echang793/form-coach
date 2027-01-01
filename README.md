@@ -48,6 +48,7 @@ Tested: the measurement math, rep counting, planner, coach replies, backup forma
 
 ## Features
 
+- Form checks from one clip for 15 exercises: plank, side plank, pull-up, leg raise, curl, push-up combo, squat, lunge, push-up, glute bridge, hip thrust, Romanian deadlift, overhead press, lateral raise and dumbbell row
 - Guided workout with rest and plank timers, spoken cues, goals, personal bests and history
 - Pull-up plan: hang, lower slowly, pull with help, full pull-ups. Moves up after two good workouts (`src/coach/pullups.ts`)
 - Her own workouts, which don't move the app's plan along

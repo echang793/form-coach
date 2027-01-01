@@ -5,8 +5,8 @@ import { FormId, Joint, Still } from '../engine/types';
 import { stillUri } from '../files';
 import { getLang, tr } from '../i18n';
 import { update, useStore } from '../store';
-import { fromStill, headNodes, Node } from './figure';
-import { drawMove, moveBox, moveKey, movePhase } from './moves';
+import { headNodes, Node } from './figure';
+import { drawMove, moveBox, moveKey, movePhase, drawStill } from './moves';
 import { FigureKind, C, getMode, Look, look, Palette } from './theme';
 export { C } from './theme';
 
@@ -154,19 +154,19 @@ export function Versus({ id, wrong, right, width }: { id: string; wrong: (c: Loo
 const VIEW: Record<string, [number, number, number, number]> = { complex: [-150, -418, 300, 428], 'complex-knees': [-150, -418, 300, 428] };
 
 const BONES: [Joint, Joint][] = [['nose', 'neck'], ['neck', 'lSho'], ['neck', 'rSho'], ['lSho', 'lElb'], ['lElb', 'lWri'], ['rSho', 'rElb'], ['rElb', 'rWri'], ['neck', 'root'], ['root', 'lHip'], ['root', 'rHip'], ['lHip', 'lKne'], ['lKne', 'lAnk'], ['rHip', 'rKne'], ['rKne', 'rAnk']];
-const HOT: Record<string, string[]> = { depth: ['Hip', 'Kne'], knees: ['Kne', 'Ank'], lean: ['Sho', 'neck', 'root', 'Hip'], sag: ['Hip', 'root'], pike: ['Hip', 'root'], height: ['Hip', 'root'], hinge: ['neck', 'root', 'Hip'], kneeBend: ['Hip', 'Kne', 'Ank'], stack: ['Sho', 'Elb'], top: ['Sho', 'Elb', 'Wri'], hang: ['Sho', 'Elb', 'Wri'], swing: ['Hip', 'Kne'], raiseHeight: ['Hip', 'Kne'], reset: ['Hip', 'Kne'], sway: ['neck', 'root'], elbow: ['Sho', 'Elb'], curlTop: ['Elb', 'Wri'], curlLow: ['Elb', 'Wri'], close: ['Wri', 'Kne'], tall: ['neck', 'root'], raiseTop: ['Sho', 'Elb', 'Wri'] };
+const HOT: Record<string, string[]> = { depth: ['Hip', 'Kne'], knees: ['Kne', 'Ank'], lean: ['Sho', 'neck', 'root', 'Hip'], sag: ['Hip', 'root'], pike: ['Hip', 'root'], height: ['Hip', 'root'], hinge: ['neck', 'root', 'Hip'], kneeBend: ['Hip', 'Kne', 'Ank'], stack: ['Sho', 'Elb'], top: ['Sho', 'Elb', 'Wri'], hang: ['Sho', 'Elb', 'Wri'], swing: ['Hip', 'Kne'], raiseHeight: ['Hip', 'Kne'], reset: ['Hip', 'Kne'], sway: ['neck', 'root'], elbow: ['Sho', 'Elb'], curlTop: ['Elb', 'Wri'], curlLow: ['Elb', 'Wri'], close: ['Wri', 'Kne'], tall: ['neck', 'root'], raiseTop: ['Sho', 'Elb', 'Wri'], pressTop: ['Sho', 'Elb', 'Wri'], pressLow: ['Sho', 'Elb', 'Wri'], armTop: ['Sho', 'Elb'], armHigh: ['Sho', 'Elb'], even: ['Sho', 'Elb', 'Wri'], rowTop: ['Sho', 'Elb'], rowLow: ['Sho', 'Elb', 'Wri'], shins: ['Kne', 'Ank'] };
 /** Which joint the marker circles on the drawn figure. */
-const SPOT: Record<string, string> = { sag: 'Hip', pike: 'Hip', height: 'Hip', depth: 'Hip', stack: 'Sho', hinge: 'Hip', kneeBend: 'Kne', lean: 'Sho', elbow: 'Elb', curlTop: 'Wri', curlLow: 'Elb', sway: 'Sho', close: 'Wri', tall: 'Hip', raiseTop: 'Wri', top: 'Sho', hang: 'Elb', raiseHeight: 'Kne', reset: 'Kne' };
+const SPOT: Record<string, string> = { sag: 'Hip', pike: 'Hip', height: 'Hip', depth: 'Hip', stack: 'Sho', hinge: 'Hip', kneeBend: 'Kne', lean: 'Sho', elbow: 'Elb', curlTop: 'Wri', curlLow: 'Elb', sway: 'Sho', close: 'Wri', tall: 'Hip', raiseTop: 'Wri', top: 'Sho', hang: 'Elb', raiseHeight: 'Kne', reset: 'Kne', pressTop: 'Wri', pressLow: 'Wri', armTop: 'Elb', armHigh: 'Elb', rowTop: 'Elb', rowLow: 'Elb', shins: 'Kne' };
 
 /** Her own moment: the real picture when there is one, otherwise the figure acting it out. */
 export function StillView({ still, form, hot, width, height, tint = 'peach' }: { still: Still; form: FormId; hot?: string; width: number; height?: number; tint?: Tint }) {
   const [gone, setGone] = useState(false); const c = useLook();
   const photo = !!still.file && !gone; const natural = width / still.aspect;
-  const drawn = photo ? null : fromStill(still, form, c);
+  const drawn = photo ? null : drawStill(still, form, c);
   if (drawn) {
     const h = height ?? Math.min(300, Math.max(width * 0.52, (drawn.box[3] / drawn.box[2]) * width * 0.9)); const [bx, by, bw, bh] = drawn.box; const k = Math.min((width - 24) / bw, (h - 28) / bh); const L = (width - bw * k) / 2 - bx * k; const Y = h - 18 - (by + bh) * k;
     const g = (n: string) => { const l = still.pose[`l${n}` as Joint]; const r = still.pose[`r${n}` as Joint]; const p = l && r ? [(l[0] + r[0]) / 2, (l[1] + r[1]) / 2] : l ?? r; return p ? drawn.map([p[0] * still.aspect, p[1]]) : null; };
-    const spot = hot && SPOT[hot] ? g(SPOT[hot]) : null; const [s, a] = [g('Sho'), g('Ank')]; const line = hot === 'sag' || hot === 'pike';
+    const spot = hot && SPOT[hot] ? drawn.arm?.[SPOT[hot]] ?? g(SPOT[hot]) : null; const [s, a] = [g('Sho'), g('Ank')]; const line = hot === 'sag' || hot === 'pike';
     return (
       <View accessible accessibilityLabel={tr(`Drawing of ${still.caption}`)} style={{ width, height: h, backgroundColor: C[tint], borderRadius: 28, overflow: 'hidden' }}>
         <Svg width={width} height={h}><Circle cx={width / 2} cy={h * 0.5} r={Math.min(h * 0.44, width * 0.34)} fill={C[`${tint}2` as keyof Palette]} /><Path d={`M0 ${h - 30}C${width * 0.3} ${h - 42} ${width * 0.7} ${h - 40} ${width} ${h - 32}V${h}H0Z`} fill={C[`${tint}3` as keyof Palette]} />

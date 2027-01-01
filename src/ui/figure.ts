@@ -280,7 +280,9 @@ export function comboPose(e: number, c: Look, knees = false): Node[] {
 export const COMBO = { set: 6, tall: 8, over: 10 };
 
 /** e runs from 0 (rest) to 1 (hardest point). For the combo, e counts through its positions. */
-export function pose(form: FormId, e: number, c: Look): Pose {
+/** The rest have their own entry in moves.ts. */
+export type Drawn = Exclude<FormId, 'db-press' | 'lateral-raise' | 'side-plank' | 'hip-thrust' | 'db-row'>;
+export function pose(form: Drawn, e: number, c: Look): Pose {
   switch (form) {
     case 'pullup': return { nodes: pullup(e, c) };
     case 'plank': return { nodes: plankPose(Math.sin(e * Math.PI * 2) * 1.2, c), floor: { x: -285, w: 380 } };
@@ -295,16 +297,16 @@ export function pose(form: FormId, e: number, c: Look): Pose {
   }
 }
 /** The space each exercise needs: x, y, width, height. */
-export const BOX: Record<FormId, [number, number, number, number]> = {
+export const BOX: Record<Drawn, [number, number, number, number]> = {
   pullup: [-14, 6, 288, 410], plank: [-292, -156, 394, 164], pushup: [-282, -200, 390, 208], squat: [-112, -372, 210, 382], curl: [-60, -372, 160, 382], rdl: [-114, -372, 250, 382],
   lunge: [-200, -372, 280, 382], bridge: [-116, -130, 344, 144], kneeRaise: [-66, -352, 210, 390], complex: [-296, -418, 400, 428],
 };
 /** The moment that best shows each exercise when nothing moves. */
-export const KEY: Record<FormId, number> = { pullup: 1, plank: 0, pushup: 0.75, squat: 1, curl: 0.85, rdl: 0.95, lunge: 1, bridge: 1, kneeRaise: 1, complex: COMBO.set + 0.35 };
+export const KEY: Record<Drawn, number> = { pullup: 1, plank: 0, pushup: 0.75, squat: 1, curl: 0.85, rdl: 0.95, lunge: 1, bridge: 1, kneeRaise: 1, complex: COMBO.set + 0.35 };
 export const ease = swing;
 
 /** Turns her tracked joints from a side view into the same figure. Null when too much is hidden. */
-export function fromStill(still: Still, form: FormId, c: Look): { nodes: Node[]; box: [number, number, number, number]; map: (p: P2) => P2 } | null {
+export function fromStill(still: Still, form: FormId, c: Look): { nodes: Node[]; box: [number, number, number, number]; map: (p: P2) => P2; /** Where the working arm is, when the two arms do different things. */ arm?: Record<string, P2> } | null {
   const g = (n: string): P2 | null => {
     const l = still.pose[`l${n}` as Joint]; const r = still.pose[`r${n}` as Joint];
     const p = l && r ? mix(l, r, 0.5) : (l ?? r); return p ? [p[0] * still.aspect, p[1]] : null;
@@ -312,12 +314,19 @@ export function fromStill(still: Still, form: FormId, c: Look): { nodes: Node[];
   const [S, H, K, A, E, W0] = ['Sho', 'Hip', 'Kne', 'Ank', 'Elb', 'Wri'].map(g);
   if (!S || !H || !K || !A || !E || !W0) return null;
   const k = TOR / (Math.hypot(S[0] - H[0], S[1] - H[1]) || 1); const nose = still.pose.nose; const neck = still.pose.neck;
-  const floor = form === 'plank' || form === 'pushup'; const flip = (floor ? S[0] < A[0] : nose && neck ? nose[0] < neck[0] : false) ? -1 : 1;
+  const floor = form === 'plank' || form === 'pushup'; const face = form === 'bridge' || form === 'hip-thrust'; // on her back: head on the left, face up
+  const flip = (face ? S[0] > K[0] : floor ? S[0] < A[0] : nose && neck ? nose[0] < neck[0] : false) ? -1 : 1;
   const map = (p: P2): P2 => [(p[0] - H[0]) * k * flip, (p[1] - H[1]) * k]; const j = { sho: map(S), hip: map(H), kne: map(K), ank: map(A), elb: map(E), wri: map(W0) };
-  const all = Object.values(j); const xs = all.map((p) => p[0]); const ys = all.map((p) => p[1]);
-  const box: [number, number, number, number] = [Math.min(...xs) - 44, Math.min(...ys) - (floor ? 70 : 84), Math.max(...xs) - Math.min(...xs) + (floor ? 116 : 88), Math.max(...ys) - Math.min(...ys) + (floor ? 92 : 106)];
-  const body = person(j, c, floor ? { foot: 78, tilt: -6, hand: 'palm', ...(form === 'pushup' ? { handTurn: 0 } : {}) } : { bell: ['curl', 'rdl', 'complex'].includes(form) });
+  // In a row one hand rests on the bench, so the arms are drawn apart. The higher elbow is the one pulling.
+  const one = (s: 'l' | 'r', n: 'Elb' | 'Wri') => { const p = still.pose[`${s}${n}`]; return p ? map([p[0] * still.aspect, p[1]]) : null; };
+  const [le, re, lw, rw] = [one('l', 'Elb'), one('r', 'Elb'), one('l', 'Wri'), one('r', 'Wri')]; let arm: Record<string, P2> | undefined; let rest: Partial<Joints> = {};
+  if (form === 'db-row' && le && re && lw && rw) { const l = le[1] <= re[1]; j.elb = l ? le : re; j.wri = l ? lw : rw; rest = { elb2: l ? re : le, wri2: l ? rw : lw }; arm = { Elb: j.elb, Wri: j.wri }; }
+  const all = Object.values({ ...j, ...rest }) as P2[]; const xs = all.map((p) => p[0]); const ys = all.map((p) => p[1]);
+  const box: [number, number, number, number] = [Math.min(...xs) - (face ? 84 : 44), Math.min(...ys) - (face ? 50 : floor ? 70 : 84), Math.max(...xs) - Math.min(...xs) + (face ? 130 : floor ? 116 : 88), Math.max(...ys) - Math.min(...ys) + (face ? 74 : floor ? 92 : 106)];
+  const body = person({ ...j, ...rest }, c, floor ? { foot: 78, tilt: -6, hand: 'palm', ...(form === 'pushup' ? { handTurn: 0 } : {}) } : { ...(face ? { tilt: form === 'bridge' ? 24 : 8 } : {}), bell: ['curl', 'rdl', 'complex', 'db-press'].includes(form) });
   // Seen from the side, the pull-up bar is a round end in her hands.
   const bar: Node[] = form === 'pullup' ? [{ k: 'ellipse', x: j.wri[0], y: j.wri[1] - 4, rx: 9, ry: 9, fill: c.metal }, { k: 'ellipse', x: j.wri[0], y: j.wri[1] - 4, rx: 4, ry: 4, fill: c.metal3 }] : [];
-  return { nodes: [...body, ...bar], box, map };
+  // One dumbbell only: in the working hand, or resting on her hips.
+  const single: Node[] = form === 'db-row' || form === 'hip-thrust' ? [...at(j.wri[0], j.wri[1] + 4, 0, bell(c)), ...at(j.wri[0], j.wri[1] + 4, 0, [{ k: 'rect', x: -9, y: -7, w: 18, h: 14, r: 6, fill: c.skin }])] : [];
+  return { nodes: [...body, ...bar, ...single], box, map, arm };
 }

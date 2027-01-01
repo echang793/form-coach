@@ -12,6 +12,7 @@ import { removeFile, stillUri } from '../files';
 import { newId, update, useStore } from '../store';
 import { Lesson } from './Lesson';
 import { Btn, C, Card, HipChart, Icon, IconBtn, Pick, Row, Scene, scrollToTop, StillView, T } from '../ui/kit';
+import { LYING } from '../ui/moves';
 
 type Stage = { at: 'setup' } | { at: 'working' } | { at: 'problem'; title: string; fix: string } | { at: 'result'; id: string } | { at: 'sample'; a: Analysis };
 const FROM: Record<Angle, string> = { side: 'the side', angled: 'a diagonal', front: 'the front' };
@@ -48,7 +49,7 @@ export function Check({ form, setForm }: { form: FormId; setForm: (f: FormId) =>
   };
   useEffect(scrollToTop, [stage.at]);
   const sample = () => {
-    const r = analyzeClip(synth(form, { range: 0.1, yaw: FORMS[form].bestView === 'angled' ? 40 : 0, reps: form === 'complex' ? 3 : 6, ...(form === 'plank' ? { sag: 0.13, sagFrom: 20 } : {}) }), form, []);
+    const r = analyzeClip(synth(form, { range: 0.1, yaw: FORMS[form].bestView === 'angled' ? 40 : 0, reps: form === 'complex' ? 3 : 6, ...(FORMS[form].mode === 'hold' ? { sag: form === 'plank' ? 0.13 : 0.09, sagFrom: 20 } : {}) }), form, []);
     if (r.ok) setStage({ at: 'sample', a: { ...combine(form, [r], 'sample', new Date().toISOString()), sample: true } });
   };
 
@@ -73,7 +74,7 @@ export function Check({ form, setForm }: { form: FormId; setForm: (f: FormId) =>
       <T s="title">Check my form</T>
       <Pick options={ordered} value={[form]} onChange={([f]) => setForm(f)} />
       {listed.length < FORM_LIST.length && <Btn kind="text" label="Show more exercises" onPress={() => setAll(true)} style={{ alignSelf: 'flex-start', marginTop: -10 }} />}
-      <Scene form={form} tint="sky" height={['plank', 'pushup', 'bridge'].includes(form) ? 210 : 300} />
+      <Scene form={form} tint="sky" height={LYING.includes(form) ? 210 : 300} />
       <Btn kind="line" label={`Learn the ${def.name.toLowerCase()}`} onPress={() => setLearn(true)} />
       {learn && <Lesson id={form} onClose={() => setLearn(false)} />}
       <Card>{[def.filming, def.clip ?? 'One clip with at least three reps is enough. Keep it under a minute.'].map((t) => <Row key={t} style={{ alignItems: 'flex-start', justifyContent: 'flex-start' }}><View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: C.mint, alignItems: 'center', justifyContent: 'center' }}><Icon name="tick" color={C.good} size={17} w={3} /></View><T style={{ flex: 1, paddingTop: 3 }}>{t}</T></Row>)}</Card>
@@ -88,7 +89,7 @@ function Working({ progress, form }: { progress: number; form: FormId }) {
   useKeepAwake(undefined, { suppressDeactivateWarnings: true });
   return (
     <View style={{ gap: 20 }}>
-      <Scene form={form} tint="sky" height={['plank', 'pushup', 'bridge'].includes(form) ? 210 : 300} /><T s="title">Watching your form</T><T>Keep the app open. Longer clips take longer.</T>
+      <Scene form={form} tint="sky" height={LYING.includes(form) ? 210 : 300} /><T s="title">Watching your form</T><T>Keep the app open. Longer clips take longer.</T>
       <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(progress * 100) }} style={{ height: 12, borderRadius: 6, backgroundColor: C.sky, overflow: 'hidden' }}><View style={{ width: `${Math.max(3, progress * 100)}%`, height: 12, borderRadius: 6, backgroundColor: C.primary }} /></View>
       <Btn kind="line" label="Cancel" onPress={cancelAnalysis} />
     </View>

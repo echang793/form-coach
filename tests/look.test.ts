@@ -7,8 +7,8 @@ import { analyzeClip } from '../src/engine/analyze';
 import { FORM_LIST } from '../src/engine/forms';
 import { synth } from '../src/engine/synth';
 import { LIBRARY } from '../src/coach/library';
-import { drawMove, moveBox, movePhase, repSeconds } from '../src/ui/moves';
-import { BOX, fromStill, KEY } from '../src/ui/figure';
+import { drawMove, drawStill, moveBox, moveKey, movePhase, repSeconds } from '../src/ui/moves';
+import { fromStill } from '../src/ui/figure';
 import { look, Mode, PALETTES, Skin, SKIN_NAMES } from '../src/ui/theme';
 
 const lum = (h: string) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
@@ -29,7 +29,7 @@ describe.each(['light', 'dark'] as Mode[])('%s mode is readable', (m) => {
 describe('figure', () => {
   const c = look('pale', 'light');
   it('every exercise draws cleanly through a whole rep', () => {
-    for (const f of FORM_LIST) { expect(BOX[f.id][2]).toBeGreaterThan(0); for (let t = 0; t < repSeconds(f.id); t += 0.13) { const n = drawMove(f.id, movePhase(f.id, t), c).nodes; expect(n.length).toBeGreaterThan(20); expect(JSON.stringify(n)).not.toMatch(/NaN|null|Infinity/); } expect(KEY[f.id]).toBeGreaterThanOrEqual(0); }
+    for (const f of FORM_LIST) { expect(moveBox(f.id)[2]).toBeGreaterThan(0); for (let t = 0; t < repSeconds(f.id); t += 0.13) { const n = drawMove(f.id, movePhase(f.id, t), c).nodes; expect(n.length).toBeGreaterThan(20); expect(JSON.stringify(n)).not.toMatch(/NaN|null|Infinity/); } expect(moveKey(f.id)).toBeGreaterThanOrEqual(0); }
   });
   it('every exercise in the library has its own picture that draws cleanly', () => {
     for (const e of LIBRARY) { expect(moveBox(e.id)[2], e.id).toBeGreaterThan(0); for (let t = 0; t < repSeconds(e.id); t += 0.17) { const n = drawMove(e.id, movePhase(e.id, t), c).nodes; expect(n.length, e.id).toBeGreaterThan(20); expect(JSON.stringify(n), `${e.id} ${t}`).not.toMatch(/NaN|null|Infinity/); } }
@@ -40,6 +40,15 @@ describe('figure', () => {
       const d = fromStill(r.stills[0], f, c); expect(d, `${f} ${yaw}`).not.toBeNull(); expect(JSON.stringify(d!.nodes)).not.toMatch(/NaN/);
     }
   });
+});
+
+it('the five newer exercises can be redrawn from her clip, from either side', () => {
+  const c = look('pale', 'light');
+  for (const f of ['db-press', 'lateral-raise', 'side-plank', 'hip-thrust', 'db-row', 'bridge'] as const) for (const yaw of [0, 180]) {
+    const r = analyzeClip(synth(f, { yaw }), f); if (!r.ok) throw new Error(`${f} ${yaw} ${r.title}`);
+    const d = drawStill(r.stills[0], f, c); expect(d, f).not.toBeNull(); expect(JSON.stringify(d)).not.toMatch(/NaN/);
+    if (f === 'bridge' || f === 'hip-thrust') { const g = (n: 'lSho' | 'lKne') => d!.map([r.stills[0].pose[n]![0] * r.stills[0].aspect, r.stills[0].pose[n]![1]])[0]; expect(g('lSho'), 'on her back, face up').toBeLessThan(g('lKne')); }
+  }
 });
 
 describe('the two figures', () => {

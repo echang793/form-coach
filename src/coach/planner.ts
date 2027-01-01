@@ -25,7 +25,7 @@ const PATTERNS: Record<Kind, Pattern[]> = {
   cardio: ['cardio', 'squat', 'cardio', 'core', 'cardio', 'glute'],
 };
 /** The library version of each main exercise, and the order they belong in: hardest while fresh, abs last. */
-const MAIN: [FormId, string][] = [['complex', 'complex'], ['pullup', 'pullup'], ['squat', 'bw-squat'], ['lunge', 'reverse-lunge'], ['rdl', 'rdl'], ['pushup', 'pushup'], ['bridge', 'glute-bridge'], ['curl', 'curl'], ['kneeRaise', 'knee-raise'], ['plank', 'plank']];
+const MAIN: [FormId, string][] = [['complex', 'complex'], ['pullup', 'pullup'], ['db-row', 'db-row'], ['squat', 'bw-squat'], ['lunge', 'reverse-lunge'], ['rdl', 'rdl'], ['pushup', 'pushup'], ['hip-thrust', 'hip-thrust'], ['bridge', 'glute-bridge'], ['db-press', 'db-press'], ['lateral-raise', 'lateral-raise'], ['curl', 'curl'], ['kneeRaise', 'knee-raise'], ['plank', 'plank'], ['side-plank', 'side-plank']];
 const ORDER: Pattern[] = ['complex', 'pull', 'squat', 'lunge', 'hinge', 'push', 'glute', 'overhead', 'arms', 'core', 'mobility', 'cardio'];
 /** Beginners start these two with an easier version. */
 const mainFor = (s: State, form: FormId, id: string): Exercise => (s.profile!.level === 1 && form === 'pullup' ? stepExercise(s, 'help') : byId(s.profile!.level === 1 && form === 'complex' ? 'complex-knees' : id)!);
@@ -50,8 +50,8 @@ export function repeatedFault(s: State, ex: Exercise): string | null {
 
 /** For holds: the last solid second before form broke, rounded down to five. Null if it was solid or broke early. */
 export function solidHold(s: State, ex: Exercise): number | null {
-  if (ex.form !== 'plank') return null;
-  const last = s.analyses.filter((r) => r.form === 'plank' && !r.sample).sort((m, n) => n.date.localeCompare(m.date))[0];
+  if (!ex.form || FORMS[ex.form].mode !== 'hold') return null;
+  const last = s.analyses.filter((r) => r.form === ex.form && !r.sample).sort((m, n) => n.date.localeCompare(m.date))[0];
   const breaks = last?.checks.flatMap((c) => (c.status === 'fix' && c.from !== undefined ? [c.from] : [])) ?? [];
   const at = breaks.length ? Math.floor(Math.min(...breaks) / 5) * 5 : 0;
   return at >= 15 ? at : null;

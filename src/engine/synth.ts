@@ -97,6 +97,32 @@ function body(form: FormId, e: number, o: Required<SynthOptions>, rep: number): 
     h[1] -= o.sag * 0.85;
     both('Hip', h[0], h[1], 0.09); out.root = [h[0], h[1], 0]; both('Kne', k[0], k[1], 0.09); both('Ank', a[0], a[1], 0.09);
     const mids = su / 2 + 0.02; both('Elb', -Math.sqrt(Math.max(0, UPPER ** 2 - (su - mids) ** 2)), mids, 0.22); both('Wri', 0, 0, 0.2);
+  } else if (form === 'db-press' || form === 'lateral-raise') {
+    standing(0, SHIN + THIGH - 0.005, 2 - o.swing * e); both('Ank', 0, 0, 0.1); both('Kne', 0.03, SHIN, 0.1);
+    for (const side of ['l', 'r'] as const) {
+      const x = !o.alternate || (rep % 2 === 0) === (side === 'l') ? e : 0; const m = side === 'l' ? 1 : -1; const s = out[`${side}Sho`]!;
+      // Angles away from hanging straight down, out to the side.
+      const [ua, fa] = form === 'db-press' ? [60 + 55 * o.short + (38 + 74 * o.range - 55 * o.short) * x, 178 + (o.range - 1) * 8 * x] : [6 + (44 + 38 * o.range + o.drift - (side === 'r' ? o.far * 100 : 0)) * x, 12 + (42 + 40 * o.range + o.drift - (side === 'r' ? o.far * 100 : 0)) * x];
+      const el: V = [s[0] + 0.03, s[1] - UPPER * Math.cos(rad(ua)), s[2] + m * UPPER * Math.sin(rad(ua))];
+      out[`${side}Elb`] = el; out[`${side}Wri`] = [el[0] + 0.02, el[1] - FORE * Math.cos(rad(fa)), el[2] + m * FORE * Math.sin(rad(fa))];
+    }
+  } else if (form === 'side-plank') {
+    // Lying on her left side with her chest toward the phone, so the shoulders are one above the other.
+    const su = 0.46; const run = 1.24; const at = (d: number): [number, number] => [-run * d, su + (0.1 - su) * d]; const h = at(0.38); h[1] -= o.sag * e; const k = at(0.72); k[1] -= o.sag * 0.4 * e; const a = at(1);
+    const pair = (n: string, q: [number, number], w: number) => { out[`l${n}` as Joint] = [q[0] + w * 0.28, q[1] - w, 0]; out[`r${n}` as Joint] = [q[0] - w * 0.28, q[1] + w, 0]; };
+    pair('Sho', [0, su], 0.16); pair('Hip', h, 0.08); pair('Kne', k, 0.05); pair('Ank', a, 0.04); out.root = [h[0], h[1], 0]; out.neck = [0.03, su, 0]; out.nose = [0.2, su + 0.08, 0];
+    out.lElb = [0.05 + o.drift, 0.03, 0]; out.lWri = [0.07 + o.drift, 0.03, 0.24]; out.rElb = [-0.16, su + 0.3, 0.05]; out.rWri = [-0.22, su + 0.1, 0.1];
+  } else if (form === 'hip-thrust') {
+    const top = 0.44; const ank = TORSO + THIGH - o.far; const a = rad(48 + ((1 - o.range) * 24 - 48) * e);
+    const hip: [number, number] = [TORSO * Math.cos(a), top - TORSO * Math.sin(a)]; const k = solveKnee(hip, [ank, 0.03], 1);
+    both('Sho', 0, top, 0.17); out.neck = [-0.03, top + 0.03, 0]; out.nose = [-0.12, top + 0.16, 0]; both('Hip', hip[0], hip[1], 0.09); out.root = [hip[0], hip[1], 0];
+    both('Kne', k[0], k[1], 0.1); both('Ank', ank, 0.03, 0.1); both('Elb', 0.2, top - 0.16, 0.24); both('Wri', hip[0] - 0.02, hip[1] + 0.13, 0.12);
+  } else if (form === 'db-row') {
+    const l = 76 - o.stoop - o.swing * e; standing(-0.18, 0.72, l); const s = out.lSho!;
+    both('Ank', 0, 0, 0.1); const k = solveKnee([-0.18, 0.72], [0, 0], 1); both('Kne', k[0], k[1], 0.1);
+    const ua = 2 + (52 + 46 * o.range - 2) * e; const bent = 46 * o.short * (1 - e); const fa = 2 + bent + 8 * e;
+    out.lElb = [s[0] - UPPER * Math.sin(rad(ua)), s[1] - UPPER * Math.cos(rad(ua)), 0.2]; out.lWri = [out.lElb[0] + FORE * Math.sin(rad(fa)), out.lElb[1] - FORE * Math.cos(rad(fa)), 0.2];
+    out.rElb = [s[0] + 0.05, s[1] - 0.25, -0.2]; out.rWri = [s[0] + 0.1, s[1] - 0.47, -0.2];
   } else {
     const kneeU = 0.4; const sho: [number, number] = [0, 0.05];
     const full = 0.05 + 0.35 * (TORSO / (TORSO + THIGH)) + 0.03;
@@ -150,20 +176,20 @@ export function synth(form: FormId, options: SynthOptions = {}): RawClip {
   const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   const gauss = () => Math.sqrt(-2 * Math.log(rand() + 1e-9)) * Math.cos(2 * Math.PI * rand());
   const ease = (x: number) => (1 - Math.cos(Math.PI * Math.max(0, Math.min(1, x)))) / 2;
-  const cycle = form === 'plank' ? o.seconds : form === 'complex' ? 10 : o.down + o.hold + o.up + o.rest;
-  if (form === 'plank') o.reps = 1; const lead = o.walkIn ? 4 : 1;
+  const still = form === 'plank' || form === 'side-plank'; const cycle = still ? o.seconds : form === 'complex' ? 10 : o.down + o.hold + o.up + o.rest;
+  if (still) o.reps = 1; const lead = o.walkIn ? 4 : 1;
   const total = lead * 2 + cycle * o.reps; const aspect = 9 / 16;
   const frames: number[][] = [];
   for (let t = 0; t < total; t += 1 / o.fps) {
     const c = t - lead; const rep = Math.floor(c / cycle); const x = c - rep * cycle;
     let e = 0;
     if (c >= 0 && rep < o.reps) e = x < o.down ? ease(x / o.down) : x < o.down + o.hold ? 1 : ease(1 - (x - o.down - o.hold) / o.up);
-    if (form === 'plank') e = o.sag && c >= o.sagFrom ? 1 : 0;
+    if (still) e = o.sag && c >= o.sagFrom ? 1 : 0;
     const b = form === 'complex' ? complexPose(c >= 0 && rep < o.reps ? x : 0, o) : body(form, e, o, Math.max(0, rep));
     let away = 0;
     if (o.walkIn && t < 3) away = 1 - t / 3;
     if (o.walkIn && t > total - 3) away = (t - total + 3) / 3;
-    const lying = form === 'pushup' || form === 'bridge' || form === 'plank' || form === 'complex';
+    const lying = form === 'pushup' || form === 'bridge' || still || form === 'hip-thrust' || form === 'complex';
     const scale = (lying ? 0.3 : form === 'pullup' ? 0.36 : form === 'kneeRaise' ? 0.42 : 0.45) * (1 + away * 0.8);
     const row = [t];
     for (const j of JOINTS) {
@@ -171,7 +197,7 @@ export function synth(form: FormId, options: SynthOptions = {}): RawClip {
       const far = o.hideFar && j[0] === 'r' && j !== 'root';
       if (!v || far || (o.hideFeet && (j === 'lAnk' || j === 'rAnk'))) { row.push(0, 0, 0); continue; }
       const across = v[0] * Math.cos(rad(o.yaw)) + v[2] * Math.sin(rad(o.yaw));
-      const cx = form === 'pushup' || form === 'plank' ? 0.45 : form === 'complex' ? 0.4 : form === 'bridge' ? 0.12 : 0.28;
+      const cx = form === 'pushup' || still ? 0.45 : form === 'complex' ? 0.4 : form === 'bridge' || form === 'hip-thrust' ? 0.12 : 0.28;
       row.push((cx + across * scale + away * 0.4 + gauss() * o.noise) / aspect, 0.12 + v[1] * scale + gauss() * o.noise, 0.8);
     }
     frames.push(row);
