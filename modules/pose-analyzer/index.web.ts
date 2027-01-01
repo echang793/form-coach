@@ -28,11 +28,13 @@ export function toRow(t: number, marks: Mark[] | undefined): number[] {
   return row;
 }
 
+/** Full address of one of the app's own files, wherever the app is hosted. */
+const here = (path: string) => new URL(path, document.baseURI).href;
 /** The library is large, so it loads only when she checks a video. */
 let vision: Promise<Vision> | null = null;
 function loadVision(): Promise<Vision> {
   vision ??= new Promise<Vision>((ok, no) => {
-    const s = document.createElement('script'); s.type = 'module'; s.src = '/pose/load.js';
+    const s = document.createElement('script'); s.type = 'module'; s.src = here('pose/load.js');
     s.onerror = () => no(new Error("The form checker didn't load. Check your connection and try again."));
     window.addEventListener('form-coach-vision', () => ok((window as unknown as { formCoachVision: Vision }).formCoachVision), { once: true });
     document.head.append(s);
@@ -41,8 +43,8 @@ function loadVision(): Promise<Vision> {
   return vision;
 }
 async function landmarker(delegate: 'GPU' | 'CPU'): Promise<Landmarker> {
-  const v = await loadVision(); const files = await v.FilesetResolver.forVisionTasks('/pose/wasm');
-  return v.PoseLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: '/pose/pose_landmarker_full.task', delegate }, runningMode: 'VIDEO', numPoses: 1 });
+  const v = await loadVision(); const files = await v.FilesetResolver.forVisionTasks(here('pose/wasm'));
+  return v.PoseLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: here('pose/pose_landmarker_full.task'), delegate }, runningMode: 'VIDEO', numPoses: 1 });
 }
 
 /** Graphics chips are usually faster, but not on every phone, and some can't run this at all. Times both only when the first is slow. */

@@ -4,7 +4,7 @@ An iPhone app that measures exercise form from one video, plans workouts and tra
 
 ## Web app
 
-`npm run web:build` makes the web app in `dist/`. Any host that serves static files over https can run it, such as Cloudflare Pages (build command `npm run web:build`, output folder `dist`).
+Every push to `main` tests the app and puts it on GitHub Pages (`.github/workflows/web.yml`). To build it yourself, run `npm run web:build`; any host that serves the `dist/` folder over https can run it.
 
 - Videos are measured on the phone with Google's MediaPipe (`modules/pose-analyzer/index.web.ts`) and never uploaded. MediaPipe normally sends usage reports to Google. The page's security policy blocks every outside connection, so none leave.
 - On an iPhone, add it to the Home Screen before setting it up. Safari and the Home Screen app keep separate data.
