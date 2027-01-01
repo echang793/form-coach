@@ -7,7 +7,7 @@ import { addSwap } from '../coach/planner';
 import { Action, Msg } from '../coach/state';
 import { getState, newId, update, useStore } from '../store';
 import { COACH_URL } from '../config';
-import { Btn, C, Face, FONT, T, font } from '../ui/kit';
+import { Btn, C, Face, FONT, IconBtn, Row, T, font } from '../ui/kit';
 
 const IDEAS = ["What's my next workout?", 'How was my form?', 'Swap push-ups', 'How should I film a squat?'];
 let waiting = false; const watchers = new Set<() => void>();
@@ -33,7 +33,8 @@ export function send(text: string) {
   const r = reply(t, getState());
   update((s) => ({ ...s, chat: [...s.chat, { id: newId(), from: 'you' as const, text: t }, { id: newId(), from: 'coach' as const, ...r }].slice(-200) }));
 }
-export function Coach({ go }: { go: (t: Extract<Action, { kind: 'go' }>['to']) => void }) {
+/** `onBack` is there when Coach was opened from Today instead of from its own tab. */
+export function Coach({ go, onBack }: { go: (t: Extract<Action, { kind: 'go' }>['to']) => void; onBack?: () => void }) {
   const s = useStore(); const busy = useWaiting(); const live = !!COACH_URL && s.online.on && !!s.online.code;
   const act = (m: Msg) => {
     const a = m.action!;
@@ -42,7 +43,7 @@ export function Coach({ go }: { go: (t: Extract<Action, { kind: 'go' }>['to']) =
   };
   return (
     <View style={{ gap: 14 }}>
-      <T s="title">Coach</T>
+      <Row style={{ justifyContent: 'flex-start' }}>{onBack && <IconBtn name="back" label="Back" onPress={onBack} />}<T s="title">Coach</T></Row>
       {live ? <T s="small" c={C.soft}>Online coach is on. It uses AI and can be wrong. Messages about pain or emergencies are answered on this phone and not sent.</T>
         : !s.chat.length && <T c={C.soft}>Ask about your workouts, form or exercises. I'm a simple coach that runs on this phone, so I work offline, and I'll say when I don't know.</T>}
       {s.chat.map((m) => (m.from === 'you'

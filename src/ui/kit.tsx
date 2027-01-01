@@ -1,5 +1,5 @@
-import { Children, ReactNode, useEffect, useId, useMemo, useState } from 'react';
-import { AccessibilityInfo, Image, Platform, Pressable, StyleSheet, Switch, Text, TextProps, View, ViewStyle } from 'react-native';
+import { Children, ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { AccessibilityInfo, Image, Platform, Pressable, StyleSheet, Switch, Text, TextInput, TextProps, View, ViewStyle } from 'react-native';
 import Svg, { Circle, ClipPath, Defs, Ellipse, G, Line, Path, Rect } from 'react-native-svg';
 import { FormId, Joint, Still } from '../engine/types';
 import { stillUri } from '../files';
@@ -7,6 +7,7 @@ import { getLang, tr } from '../i18n';
 import { update, useStore } from '../store';
 import { headNodes, Node } from './figure';
 import { drawMove, moveBox, moveKey, movePhase, drawStill } from './moves';
+import { settle, typed } from './typed';
 import { FigureKind, C, getMode, Look, look, Palette } from './theme';
 export { C } from './theme';
 
@@ -61,13 +62,30 @@ export function Pick<K extends string>({ options, value, onChange, multi }: { op
     </View>
   );
 }
-export function Step({ value, onChange, by = 1, min = 0, max = 999, label, unit, show, wide }: { show?: (v: number) => string; value: number; onChange: (v: number) => void; by?: number; min?: number; max?: number; label: string; unit?: string; wide?: boolean }) {
-  const b = (more: boolean) => (
-    <Pressable accessibilityRole="button" accessibilityLabel={tr(`${more ? 'More' : 'Less'} ${label}`)} onPress={() => onChange(Math.max(min, Math.min(max, value + (more ? by : -by))))} style={({ pressed }) => ({ width: 46, height: 46, borderRadius: 19, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}><Icon name={more ? 'plus' : 'minus'} color={C.primary} size={22} /></Pressable>
-  );
+/** One side of a stepper. A tap moves one step, and holding it keeps going. */
+function Nudge({ more, label, step }: { more: boolean; label: string; step: () => void }) {
+  const now = useRef(step); now.current = step; const timer = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
+  const stop = () => { clearInterval(timer.current); timer.current = undefined; };
+  useEffect(() => stop, []);
   return (
-    <View style={[{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: C.wash, borderRadius: 23, padding: 4, minWidth: 158 }, wide && { flex: 1 }]}>
-      {b(false)}<View style={{ alignItems: 'center', paddingHorizontal: 4 }}><Text style={{ fontSize: show ? 18 : 22, lineHeight: 25, ...font(FONT.black), color: C.ink }}>{show ? show(value) : value}</Text>{unit && <Text style={{ fontSize: 13, lineHeight: 16, ...font(FONT.body), color: C.soft }}>{tr(unit)}</Text>}</View>{b(true)}
+    <Pressable accessibilityRole="button" accessibilityLabel={tr(`${more ? 'More' : 'Less'} ${label}`)} onPress={step} delayLongPress={350} onLongPress={() => { stop(); now.current(); timer.current = setInterval(() => now.current(), 110); }} onPressOut={stop}
+      style={({ pressed }) => ({ width: 44, height: 46, borderRadius: 19, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}><Icon name={more ? 'plus' : 'minus'} color={C.primary} size={22} /></Pressable>
+  );
+}
+/** The number in the middle of a stepper, which she can also type over. */
+function Typed({ value, onChange, min, max, whole, label }: { value: number; onChange: (v: number) => void; min: number; max: number; whole: boolean; label: string }) {
+  const [text, setText] = useState<string | null>(null);
+  return <TextInput accessibilityLabel={tr(label)} value={text ?? String(value)} placeholder={String(value)} placeholderTextColor={C.soft} inputMode={whole ? 'numeric' : 'decimal'} returnKeyType="done" maxLength={6}
+    onFocus={() => setText('')} onBlur={() => { const v = settle(text ?? '', min, max); if (v !== null && v !== value) onChange(v); setText(null); }}
+    onChangeText={(raw) => { const r = typed(raw, min, max, whole); setText(r.text); if (r.value !== null) onChange(r.value); }}
+    style={{ width: '88%', maxWidth: 60, height: 28, padding: 0, borderBottomWidth: 2, borderColor: C.sky2, textAlign: 'center', fontSize: 20, ...font(FONT.black), color: C.ink }} />;
+}
+/** `show` is for values that aren't plain numbers, such as a time. Those can't be typed. */
+export function Step({ value, onChange, by = 1, min = 0, max = 999, label, unit, show, wide }: { show?: (v: number) => string; value: number; onChange: (v: number) => void; by?: number; min?: number; max?: number; label: string; unit?: string; wide?: boolean }) {
+  const go = (d: number) => () => { const v = Math.max(min, Math.min(max, value + d)); if (v !== value) onChange(v); };
+  return (
+    <View style={[{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: C.wash, borderRadius: 23, padding: 4, minWidth: 158 }, wide && { flex: 1, minWidth: 142, paddingHorizontal: 3 }]}>
+      <Nudge more={false} label={label} step={go(-by)} /><View style={{ flex: 1, minWidth: 0, alignItems: 'center', gap: 2 }}>{show ? <Text style={{ fontSize: 18, lineHeight: 25, ...font(FONT.black), color: C.ink }}>{show(value)}</Text> : <Typed value={value} onChange={onChange} min={min} max={max} whole={by % 1 === 0 && !/weight/.test(label)} label={label} />}{unit && <Text style={{ fontSize: wide ? 12 : 13, lineHeight: 16, textAlign: 'center', ...font(FONT.body), color: C.soft }}>{tr(unit)}</Text>}</View><Nudge more label={label} step={go(by)} />
     </View>
   );
 }
@@ -232,7 +250,7 @@ export const scrollToTop = () => toTop.go();
 const ICONS = {
   today: 'M4 12h3M17 12h3M7 8v8M17 8v8M7 12h10', check: 'M4 7h9a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4zM15 11l5-3v8l-5-3',
   play: 'M8 5.5v13l10.5-6.5z', progress: 'M4 18l5-6 4 3 7-9M15 6h5v5', coach: 'M4 5h16v11h-9l-4 4v-4H4z', profile: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 20c1-4 4-5 8-5s7 1 8 5',
-  tick: 'M5 12l5 5 9-10', close: 'M6 6l12 12M18 6L6 18', plus: 'M12 6v12M6 12h12', minus: 'M6 12h12', back: 'M15 5l-7 7 7 7', send: 'M5 12h14M13 6l6 6-6 6',
+  tick: 'M5 12l5 5 9-10', close: 'M6 6l12 12M18 6L6 18', plus: 'M12 6v12M6 12h12', minus: 'M6 12h12', back: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7', down: 'M5 9l7 7 7-7', up: 'M5 15l7-7 7 7', food: 'M3.5 12h17a8.5 8.5 0 0 1-17 0zM8.5 20.5h7M9 3.5c-1.3 1.5 1.3 3 0 4.5M14.5 3.5c-1.3 1.5 1.3 3 0 4.5', send: 'M5 12h14M13 6l6 6-6 6',
   voice: 'M4 10v4h4l5 4V6L8 10zM16 9c1.5 2 1.5 4 0 6M19 7c3 3 3 7 0 10', mute: 'M4 10v4h4l5 4V6L8 10zM16 9.5l5 5M21 9.5l-5 5',
   sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4', moon: 'M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z',
 } as const;

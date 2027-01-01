@@ -28,7 +28,7 @@ export type Msg = { id: string; from: 'you' | 'coach'; text: string; action?: Ac
   online?: boolean };
 export type Action =
   | { kind: 'swap'; from: string; to: string; label: string; used?: boolean }
-  | { kind: 'go'; to: 'today' | 'check' | 'progress' | 'profile'; label: string };
+  | { kind: 'go'; to: 'today' | 'food' | 'check' | 'progress' | 'profile'; label: string };
 export type State = {
   v: 1; profile: Profile | null; workouts: Workout[]; analyses: Analysis[]; chat: Msg[];
   swaps: Record<string, string>;

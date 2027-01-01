@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { tr } from '../i18n';
 import { addDays, Body, dayKey, goalRange, MIN_AGE, MOVES, Plan, planFor, problem, timeline } from '../coach/body';
 import { Profile } from '../coach/state';
-import { Btn, C, Card, Pick, T, Toggle } from '../ui/kit';
+import { Btn, C, Card, Icon, Pick, T, Toggle } from '../ui/kit';
 import { DateField, HeightField, longDate, Num, num, WeightField, weightText } from '../ui/inputs';
 import { Ask } from '../ui/Ask';
 
@@ -68,20 +69,24 @@ export function PlanCard({ plan, p, goalKg }: { plan: Plan; p: Profile; goalKg: 
     </Card>
   );
 }
-/** The stages from today to holding the goal. */
-export function Stages({ b, p, plan, short }: { b: Body; p: Profile; plan: Plan; short?: boolean }) {
-  const list = timeline(b, p, plan); if (!list.length) return null;
+/** The stages from today to holding the goal. `fold` shows the current one and opens the others with a tap. */
+export function Stages({ b, p, plan, short, fold }: { b: Body; p: Profile; plan: Plan; short?: boolean; fold?: boolean }) {
+  const list = timeline(b, p, plan); const at = Math.max(0, list.findIndex((x) => x.now)); const [flipped, setFlipped] = useState<string[]>([]); if (!list.length) return null;
   return (
     <Card style={{ gap: 0 }}><T s="head" style={{ marginBottom: 12 }}>Your timeline</T>
-      {list.map((x, i) => (
-        <View key={x.title} style={{ flexDirection: 'row', gap: 14 }}>
-          <View style={{ alignItems: 'center' }}><View style={{ width: 22, height: 22, borderRadius: 11, marginTop: 2, backgroundColor: x.now ? C.card : x.to <= dayKey(new Date()) ? C.primary : C.sky2, borderWidth: x.now ? 6 : 0, borderColor: C.coral }} />{i < list.length - 1 && <View style={{ width: 3, flex: 1, minHeight: 14, backgroundColor: C.sky2 }} />}</View>
-          <View style={{ flex: 1, paddingBottom: 18, gap: 2 }}>
-            <T b>{x.title}</T><T s="small" c={C.soft}>{longDate(x.from)} – {longDate(x.title === 'Hold it' ? addDays(x.to, 0) : x.to)}</T>
-            <T>{x.fromKg === x.toKg ? `Stay near ${weightText(x.toKg, p.units)}` : `${weightText(x.fromKg, p.units)} to ${weightText(x.toKg, p.units)}`}, about {num(x.kcal)} calories a day</T>
-            {(!short || x.now) && x.todo.map((t) => <T key={t} s="small" c={C.soft}>• {t}</T>)}
-          </View>
-        </View>))}
+      {list.map((x, i) => {
+        const open = !fold || (i === at) !== flipped.includes(x.title); const dates = `${longDate(x.from)} – ${longDate(x.to)}`;
+        const head = <><View style={{ flex: 1 }}><T b>{x.title}</T><T raw s="small" c={C.soft}>{dates}</T></View>{fold && <Icon name={open ? 'up' : 'down'} color={C.soft} size={20} />}</>;
+        return (
+          <View key={x.title} style={{ flexDirection: 'row', gap: 14 }}>
+            <View style={{ alignItems: 'center' }}><View style={{ width: 22, height: 22, borderRadius: 11, marginTop: 2, backgroundColor: x.now ? C.card : x.to <= dayKey(new Date()) ? C.primary : C.sky2, borderWidth: x.now ? 6 : 0, borderColor: C.coral }} />{i < list.length - 1 && <View style={{ width: 3, flex: 1, minHeight: 14, backgroundColor: C.sky2 }} />}</View>
+            <View style={{ flex: 1, paddingBottom: open ? 18 : 10, gap: 2 }}>
+              {fold ? <Pressable accessibilityRole="button" accessibilityLabel={`${tr(x.title)}, ${dates}`} accessibilityState={{ expanded: open }} aria-expanded={open} onPress={() => setFlipped(flipped.includes(x.title) ? flipped.filter((y) => y !== x.title) : [...flipped, x.title])} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 46 }}>{head}</Pressable> : head}
+              {open && <T>{x.fromKg === x.toKg ? `Stay near ${weightText(x.toKg, p.units)}` : `${weightText(x.fromKg, p.units)} to ${weightText(x.toKg, p.units)}`}, about {num(x.kcal)} calories a day</T>}
+              {open && (!short || x.now) && x.todo.map((t) => <T key={t} s="small" c={C.soft}>• {t}</T>)}
+            </View>
+          </View>);
+      })}
       {!short && <T s="small" c={C.soft}>Train {p.days} {p.days === 1 ? 'day' : 'days'} a week, {p.minutes} minutes each, the whole way through. It protects your muscle while your weight changes.</T>}
     </Card>
   );

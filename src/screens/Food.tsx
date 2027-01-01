@@ -26,7 +26,7 @@ export function FoodCard({ open }: { open: () => void }) {
       <Meter value={d.eaten} of={target} label={tr('Calories today')} tint="sky" color={C.primary} />
       {d.eaten > 0 && <T s="small" c={C.soft}>{sumProtein(s.meals.filter((m) => dayKey(m.date) === dayKey(new Date())).flatMap((m) => m.items))} of about {proteinGoal(s.body!, trendKg(s))} g protein</T>}
       {care && <Care />}
-      <Btn kind={d.eaten ? 'line' : 'main'} label={d.closed ? 'See your food log' : 'Log what you ate'} onPress={open} />
+      <Btn kind="line" label={d.closed ? 'See your food log' : 'Log what you ate'} onPress={open} />
       {due && <WeighIn units={p.units} />}
     </Card>
   );
@@ -55,11 +55,13 @@ function Ideas({ add, close }: { add: (items: Ate[]) => void; close: () => void 
     </Card>
   );
 }
-export function Food({ onClose }: { onClose: () => void }) {
-  const s = useStore(); const today = dayKey(new Date()); const [key, setKey] = useState(today);
-  const [text, setText] = useState(''); const [items, setItems] = useState<Ate[]>([]); const [unknown, setUnknown] = useState<{ name: string; kcal: number | null }[]>([]); const [tried, setTried] = useState(false);
+/** A meal she has started but not added, kept while she looks at another tab. */
+let pending: { owner: unknown; text: string; items: Ate[]; unknown: { name: string; kcal: number | null }[] } | null = null;
+export function Food() {
+  const s = useStore(); const today = dayKey(new Date()); const [key, setKey] = useState(today); const [was] = useState(pending?.owner === s.body ? pending : null);
+  const [text, setText] = useState(was?.text ?? ''); const [items, setItems] = useState<Ate[]>(was?.items ?? []); const [unknown, setUnknown] = useState<{ name: string; kcal: number | null }[]>(was?.unknown ?? []); const [tried, setTried] = useState(false);
   const [photo, setPhoto] = useState<'idle' | 'busy' | 'asked'>('idle'); const [guesses, setGuesses] = useState<Guess[]>([]); const [error, setError] = useState(''); const [stuck, setStuck] = useState(false);
-  useEffect(scrollToTop, []);
+  useEffect(() => { pending = { owner: s.body, text, items, unknown }; }, [s.body, text, items, unknown]);
   const d = day(s, key); const { target, care, plan } = targetFor(s); const meals = s.meals.filter((m) => dayKey(m.date) === key); const left = target - d.eaten;
   const foods = meals.flatMap((m) => m.items); const protein = sumProtein(foods); const unsure = foods.filter((a) => proteinIn(a) === null).length; const often = usual(s); const before = dayBefore(s, key);
   const again = (more: Ate[]) => { setItems([...items, ...copy(more)]); setTried(false); };
@@ -77,7 +79,7 @@ export function Food({ onClose }: { onClose: () => void }) {
   const edit = (i: number, v: Ate | null) => setItems(v ? items.map((x, j) => (j === i ? v : x)) : items.filter((_, j) => j !== i));
   return (
     <View style={{ gap: 16 }}>
-      <Row><IconBtn name="back" label="Back" onPress={onClose} /><T s="title" style={{ flex: 1 }}>Food</T></Row>
+      <T s="title">Food</T>
       <Row><Btn kind="text" label="Day before" onPress={() => setKey(addDays(key, -1))} /><T b>{key === today ? 'Today' : key === addDays(today, -1) ? 'Yesterday' : shortDate(key)}</T><Btn kind="text" label="Day after" disabled={key === today} onPress={() => setKey(addDays(key, 1))} /></Row>
       <Card>
         <T s="title">{num(d.eaten)}</T><T>calories eaten, of about {num(target)}</T>

@@ -66,7 +66,7 @@ export function WeightView({ width }: { width: number }) {
       <Card><WeighIn units={p.units} /></Card>
       {!care && <Tape width={width} />}
       <Card><T s="head">Last 7 days</T><T>You logged food on {w.logged} of 7 days.</T><T c={C.soft}>{w.average === null ? "Mark a day as finished in your food log, and I'll show your average here." : `On days you finished, you ate about ${num(w.average)} calories on average.`}</T></Card>
-      {plan.points.length > 1 && <Stages b={b} p={p} plan={plan} />}
+      {plan.points.length > 1 && <Stages b={b} p={p} plan={plan} fold />}
       {list.length > 0 && <Card><T s="head">Weigh-ins</T>{list.slice(0, all ? undefined : 6).map((x) => <Row key={x.date}><T>{shortDate(x.date)}</T><T b style={{ flex: 1, textAlign: 'right' }}>{weightText(x.kg, p.units, 10)}</T><Btn kind="text" label="Delete" onPress={() => update((o) => ({ ...o, weights: o.weights.filter((y) => y.date !== x.date) }))} /></Row>)}{list.length > 6 && !all && <Btn kind="text" label="Show all" onPress={() => setAll(true)} />}</Card>}
     </View>
   );

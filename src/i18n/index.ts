@@ -20,7 +20,7 @@ const TEMPLATES: [string, string][] = [
   ['{n} workouts', '{n} 次训练'], ['{n} workout', '{n} 次训练'], ['{n} exercises\n{m} minutes', '{n} 个动作\n{m} 分钟'],
   ['{n} sets of {x}, {m} lb', '{n} 组，{x}，{m} 磅'], ['{n} sets of {x}, {m} kg', '{n} 组，{x}，{m} 公斤'], ['{n} sets of {x}', '{n} 组，{x}'],
   ['{n} lb for {m}', '{n} 磅 × {m} 次'], ['{n} kg for {m}', '{n} 公斤 × {m} 次'], ['{n} × {x}', '{n} × {x}'], ['{x} at {n} lb', '{x}，{n} 磅'], ['{x} at {n} kg', '{x}，{n} 公斤'], ['{n} to {m} lb', '{n} → {m} 磅'], ['{n} to {m} kg', '{n} → {m} 公斤'],
-  ['lb each', '磅（每只）'], ['kg each', '公斤（每只）'],
+  ['lb each', '磅/只'], ['kg each', '公斤/只'],
   // Today and workouts
   ['Morning, {name}', '{name}，早上好'], ['Afternoon, {name}', '{name}，下午好'], ['Evening, {name}', '{name}，晚上好'], ['Nice work, {name}', '{name}，做得好'],
   ['Next: set {n} of {m}', '下一组：第 {n} 组，共 {m} 组'], ['Set {n} of {m}, {x}', '第 {n}/{m} 组，{x}'], ['Set {n} of {m}', '第 {n}/{m} 组'], ['Set {n} done, {x}. Undo', '第 {n} 组已完成，{x}。撤销'], ['Start set {n}', '开始第 {n} 组'], ['{x}, set {n}', '{x}，第 {n} 组'], ['Set {n}', '第 {n} 组'],

@@ -77,6 +77,8 @@ const load = (x: SetLog, ex: Exercise, units: string) => `${amountText(ex, x.rep
 
 function One({ e, check }: { e: LoggedExercise; check: (f: FormId) => void }) {
   const s = useStore(); const d = s.draft!; const p = s.profile!; const ex = byId(e.id)!;
+  // Shorter phones get a smaller figure, so the button for a finished set stays on screen.
+  const { height: tall } = useWindowDimensions(); const room = Math.max(150, Math.min(300, 300 - (896 - tall) * 1.2));
   const [swap, setSwap] = useState(false); const [learn, setLearn] = useState(false);
   const isNew = !s.workouts.some((w) => w.exercises.some((y) => y.id === e.id && y.sets.some((z) => z.done)));
   const [holdFrom, setHoldFrom] = useState<number | null>(null);
@@ -110,7 +112,7 @@ function One({ e, check }: { e: LoggedExercise; check: (f: FormId) => void }) {
       <View style={{ gap: 6 }}><T s="title" style={{ fontSize: 36, lineHeight: 40 }}>{ex.name}</T><T>{ex.how}</T></View>
       <Btn kind={isNew && !started ? 'main' : 'line'} label={isNew && !started ? 'New to you: learn it first' : 'Show me how'} onPress={() => setLearn(true)} />
       {learn && <Lesson id={ex.id} onClose={() => setLearn(false)} onCheck={check} />}
-      <Scene form={ex.id} tint="mint" height={sceneHeight(ex.id, 300, 190)} bare />
+      <Scene form={ex.id} tint="mint" height={sceneHeight(ex.id, room, Math.min(190, room))} bare />
       {focus && <Card tint="butter" style={{ gap: 4 }}><T b>Focus on this today</T><T>{focus.cue}</T></Card>}
       <Card style={{ gap: 14 }}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -121,9 +123,9 @@ function One({ e, check }: { e: LoggedExercise; check: (f: FormId) => void }) {
           ))}
         </View>
         {x ? <>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
             <Step wide label={ex.timed ? 'seconds' : 'reps'} value={x.reps} by={ex.timed ? 5 : 1} min={1} unit={ex.sides ? (ex.timed ? 'sec each side' : 'each side') : ex.timed ? 'seconds' : 'reps'} onChange={(reps) => change(now, { reps })} />
-            {ex.weighted && <Step wide label="weight" value={x.weight} by={p.units === 'lb' ? 2.5 : 1} unit={ex.equip?.includes('dumbbells') ? `${p.units} each` : p.units === 'lb' ? 'pounds' : 'kilograms'} onChange={(weight) => change(now, { weight })} />}
+            {ex.weighted && <Step wide label="weight to lift" value={x.weight} by={p.units === 'lb' ? 2.5 : 1} unit={ex.equip?.includes('dumbbells') ? `${p.units} each` : p.units === 'lb' ? 'pounds' : 'kilograms'} onChange={(weight) => change(now, { weight })} />}
           </View>
           {ex.timed ? <><Btn big label="Start timer" onPress={() => { setDraft((o) => ({ ...o, restUntil: undefined })); setHoldFrom(Date.now()); say('Get into position'); }} /><Btn kind="text" label="I did it without the timer" onPress={() => mark(now, true)} /></> : <Btn big label="Set done" onPress={() => mark(now, true)} />}
         </> : <T s="lead" b c={C.good}>All sets done.</T>}

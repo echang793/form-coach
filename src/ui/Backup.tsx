@@ -32,7 +32,7 @@ export function RestoreBackup() {
   };
   return <Btn kind="line" label="Restore a backup" onPress={() => { pickBackup().then((t) => { if (t) restore(t); }).catch(no("The backup wasn't restored")); }} />;
 }
-/** Always in Profile, near the top. */
+/** Its row is always first in Profile. */
 export function BackupHelp() {
   const s = useStore(); const [moving, setMoving] = useState(false); const old = !s.lastBackup || Date.now() - Date.parse(s.lastBackup) > 7 * 86400000;
   return (

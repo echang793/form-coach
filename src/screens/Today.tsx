@@ -16,7 +16,7 @@ import { Btn, C, Card, Figure, Icon, IconBtn, Pick, Row, Scene, scrollToTop, T, 
 import { Mode } from '../ui/theme';
 import { ShareCard } from '../ui/Share';
 import { Active } from './Active';
-import { Food, FoodCard } from './Food';
+import { FoodCard } from './Food';
 import { BackupCard } from '../ui/Backup';
 import { emptyRoutine, RoutineEditor } from './Routines';
 
@@ -45,14 +45,13 @@ function Week({ workouts, onTint }: { workouts: Workout[]; onTint?: boolean }) {
 }
 const hello = () => { const h = new Date().getHours(); return h < 12 ? 'Morning' : h < 18 ? 'Afternoon' : 'Evening'; };
 
-export function Today({ check, mode }: { check: (f: FormId) => void; mode: Mode }) {
-  const s = useStore(); const [editing, setEditing] = useState<Routine | null>(null); const [mine, setMine] = useState(false); const [food, setFood] = useState(false); const [asking, setAsking] = useState(false);
-  useEffect(scrollToTop, [mine, food]);
+export function Today({ check, mode, food, coach }: { check: (f: FormId) => void; mode: Mode; food: () => void; coach: () => void }) {
+  const s = useStore(); const [editing, setEditing] = useState<Routine | null>(null); const [mine, setMine] = useState(false); const [asking, setAsking] = useState(false);
+  useEffect(scrollToTop, [mine]);
   if (s.draft) return <Active check={check} />;
   const done = s.workouts.find((w) => w.id === s.finished);
   if (editing) return <RoutineEditor start={editing} onClose={() => setEditing(null)} />;
   if (done) return <Summary w={done} onSave={setEditing} />;
-  if (food && s.body) return <Food onClose={() => setFood(false)} />;
   const n = todaySession(s); const p = s.profile!; const mood = s.today?.date === dayKey(new Date()) ? s.today.mood : []; const week = easierWeek(s);
   const setMood = (m: Mood[]) => update((o) => ({ ...o, today: m.length ? { date: dayKey(new Date()), mood: m } : null }));
   const start = (n: Session) => update((o) => ({
@@ -102,7 +101,7 @@ export function Today({ check, mode }: { check: (f: FormId) => void; mode: Mode 
         <Btn kind="text" label={mood.length ? 'Back to the usual workout' : 'Close'} onPress={() => { setMood([]); setAsking(false); }} style={{ alignSelf: 'flex-start' }} />
       </Card>}
       <BackupCard />
-      {s.body && <FoodCard open={() => setFood(true)} />}
+      {s.body && <FoodCard open={food} />}
       {n.items.length > 0 && <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ paddingHorizontal: 20, gap: 10 }}>
         {n.items.map((i, k) => (
           <View key={i.ex.id} style={{ width: 144, backgroundColor: C[TINTS[k % 5]], borderRadius: 28, padding: 14, gap: 8 }}>
@@ -112,6 +111,7 @@ export function Today({ check, mode }: { check: (f: FormId) => void; mode: Mode 
         ))}
       </ScrollView>}
       <Btn kind="line" label="Do my own workout instead" onPress={() => setMine(true)} />
+      {s.body && <Btn kind="line" label="Ask your coach" onPress={coach} />}
       <LastWeek />
       {whys.length > 0 && <Card><T s="head">Why this workout</T>{whys.map((i) => <T key={i.ex.id} c={C.soft}><T b>{i.ex.name}. </T>{i.why}</T>)}</Card>}
     </View>
