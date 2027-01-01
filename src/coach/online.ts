@@ -1,7 +1,7 @@
 import { FORMS } from '../engine/forms';
 import { getLang } from '../i18n';
 import { amount } from './feedback';
-import { nextSession } from './planner';
+import { todaySession } from './planner';
 import { STEP_INFO } from './pullups';
 import { bests, showBest } from './records';
 import { AVOIDS, EQUIPS, GOALS, Msg, State } from './state';
@@ -10,7 +10,7 @@ export type Ask = { code: string; message: string; basic: string; facts: string;
 
 /** Everything the online coach is told. Her name, pictures, videos and workout notes are left out on purpose. */
 export function facts(s: State): string {
-  const p = s.profile!; const n = nextSession(s); const best = bests(s.workouts);
+  const p = s.profile!; const n = todaySession(s); const best = bests(s.workouts);
   const seen = new Set<string>();
   const checks = s.analyses.filter((a) => !a.sample && !a.wrong).sort((a, b) => b.date.localeCompare(a.date)).filter((a) => !seen.has(a.form) && seen.add(a.form)).slice(0, 5);
   return [

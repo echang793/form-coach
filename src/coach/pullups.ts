@@ -25,7 +25,8 @@ const IDS: Record<PullStep, string[]> = { hang: ['dead-hang'], lower: ['slow-neg
 /** This step's sets since she reached it, newest first. */
 function log(s: State): LoggedExercise[] {
   const p = s.pullup!;
-  return [...s.workouts].filter((w) => w.date >= p.since).sort((a, b) => b.date.localeCompare(a.date))
+  const since = s.workouts.filter((w) => w.date >= p.since); const full = since.filter((w) => !w.light && w.exercises.some((e) => IDS[p.step].includes(e.id) && e.sets.some((x) => x.done)));
+  return (full.length ? full : since).sort((a, b) => b.date.localeCompare(a.date))
     .flatMap((w) => w.exercises.filter((e) => IDS[p.step].includes(e.id) && e.sets.some((x) => x.done)));
 }
 const least = (e: LoggedExercise) => Math.min(...e.sets.filter((x) => x.done).map((x) => x.reps));

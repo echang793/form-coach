@@ -1,6 +1,7 @@
 import { Analysis, FormId } from '../engine/types';
 import type { Ate, Body, Meal, Weigh } from './body';
 import { Avoid, Equip } from './library';
+import type { Measure } from './measure';
 
 export type Goal = 'strength' | 'muscle' | 'fitness' | 'mobility' | 'endurance';
 export type Tone = 'gentle' | 'direct' | 'detailed';
@@ -14,9 +15,14 @@ export type Profile = {
 export type SetLog = { reps: number; weight: number; done: boolean };
 export type Effort = 'easy' | 'ok' | 'hard';
 export type LoggedExercise = { id: string; sets: SetLog[]; effort: Effort | null };
+/** How she feels today. 'legs' and 'arms' mean sore there; 'arms' covers the chest and back too. */
+export type Mood = 'short' | 'tired' | 'legs' | 'arms' | 'noKit';
+export const MOODS: Record<Mood, string> = { short: 'Only 15 minutes', tired: 'Tired', legs: 'Sore legs', arms: 'Sore upper body', noKit: 'No equipment' };
 export type Workout = { id: string; date: string; title: string; kind: 'strength' | 'activity'; slot: number; minutes?: number;
+  /** Made easier on purpose, so it isn't used to set the next weights. */
+  light?: true;
   /** Only used while a workout is under way. */
-  startedAt?: number; step?: number; restUntil?: number; notes?: string; exercises: LoggedExercise[] };
+  startedAt?: number; warm?: { ids: string[]; at: number; /** When this move started. Null until she taps Start. */ from: number | null }; step?: number; restUntil?: number; notes?: string; exercises: LoggedExercise[] };
 export type Msg = { id: string; from: 'you' | 'coach'; text: string; action?: Action;
   /** True when this message went to, or came from, the online coach. */
   online?: boolean };
@@ -41,6 +47,7 @@ export type State = {
   /** Weight plan. Null when she only wants workouts and form checks. */
   body: Body | null;
   weights: Weigh[];
+  measures: Measure[];
   meals: Meal[];
   /** Meals she saved to use again. */
   favorites: { id: string; items: Ate[] }[];
@@ -48,6 +55,10 @@ export type State = {
   closed: string[];
   /** When a backup was last saved, and when she last chose to do it later. */
   lastBackup: string | null; backupLater: string | null;
+  /** What she said about one day, such as 2026-12-31. It is ignored on any other day. */
+  today: { date: string; mood: Mood[] } | null;
+  /** The week (its Monday) in which she turned down an easier week. */
+  easySkip: string | null;
   voice: boolean;
   theme: 'auto' | 'light' | 'dark';
   /** Null follows the phone until she picks one. */
@@ -63,7 +74,7 @@ export type State = {
 };
 export type PullStep = 'hang' | 'lower' | 'help' | 'full';
 export type Routine = { id: string; name: string; items: { id: string; sets: number; reps: number }[] };
-export const EMPTY: State = { v: 1, profile: null, workouts: [], analyses: [], chat: [], swaps: {}, paused: {}, draft: null, targets: {}, finished: null, pullup: null, routines: [], recapSeen: null, figure: 'woman', lastBackup: null, backupLater: null, body: null, weights: [], meals: [], favorites: [], closed: [], voice: true, theme: 'auto', lang: null, skin: 'pale', reminders: null, online: { on: false, code: '' } };
+export const EMPTY: State = { v: 1, profile: null, workouts: [], analyses: [], chat: [], swaps: {}, paused: {}, draft: null, targets: {}, finished: null, pullup: null, routines: [], recapSeen: null, figure: 'woman', lastBackup: null, backupLater: null, body: null, weights: [], measures: [], meals: [], favorites: [], closed: [], today: null, easySkip: null, voice: true, theme: 'auto', lang: null, skin: 'pale', reminders: null, online: { on: false, code: '' } };
 
 export const GOALS: Record<Goal, string> = { strength: 'Get stronger', muscle: 'Build muscle', fitness: 'Feel fitter', mobility: 'Move better', endurance: 'Improve cardio' };
 export const ACTIVITIES: Record<Activity, string> = { run: 'Running', yoga: 'Yoga', pilates: 'Pilates' };
@@ -82,5 +93,5 @@ export function parseState(text: string): State {
   }
   if (s.profile && !list(s.profile.mains)) s.profile.mains = []; // saved before main exercises existed
   delete s.pictures; // kept apart from the saved state, see backup.ts
-  return { ...EMPTY, ...s, swaps: s.swaps ?? {}, paused: s.paused ?? {}, targets: s.targets ?? {}, finished: null, figure: s.figure === 'man' ? 'man' : 'woman', body: s.body && typeof s.body.cm === 'number' && typeof s.body.goalKg === 'number' ? s.body : null, weights: list(s.weights) ? s.weights.filter((w: Weigh) => w && typeof w.kg === 'number' && w.date) : [], meals: list(s.meals) ? s.meals.filter((m: Meal) => m && m.date && list(m.items)) : [], favorites: list(s.favorites) ? s.favorites.filter((m: Meal) => m && m.id && list(m.items)) : [], closed: list(s.closed) ? s.closed : [], lang: s.lang === 'en' || s.lang === 'zh' ? s.lang : null, routines: list(s.routines) ? s.routines.filter((r: Routine) => r && r.id && list(r.items)) : [], online: { ...EMPTY.online, ...s.online } };
+  return { ...EMPTY, ...s, swaps: s.swaps ?? {}, paused: s.paused ?? {}, targets: s.targets ?? {}, finished: null, figure: s.figure === 'man' ? 'man' : 'woman', body: s.body && typeof s.body.cm === 'number' && typeof s.body.goalKg === 'number' ? s.body : null, weights: list(s.weights) ? s.weights.filter((w: Weigh) => w && typeof w.kg === 'number' && w.date) : [], measures: list(s.measures) ? s.measures.filter((m: Measure) => m && m.date && (typeof m.waist === 'number' || typeof m.hips === 'number')) : [], today: s.today && list(s.today.mood) ? s.today : null, meals: list(s.meals) ? s.meals.filter((m: Meal) => m && m.date && list(m.items)) : [], favorites: list(s.favorites) ? s.favorites.filter((m: Meal) => m && m.id && list(m.items)) : [], closed: list(s.closed) ? s.closed : [], lang: s.lang === 'en' || s.lang === 'zh' ? s.lang : null, routines: list(s.routines) ? s.routines.filter((r: Routine) => r && r.id && list(r.items)) : [], online: { ...EMPTY.online, ...s.online } };
 }

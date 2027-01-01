@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { addDays, Ate, day, dayKey, floorFor, mealKcal, proteinGoal, targetFor, trendKg, daysBetween } from '../coach/body';
+import { ideas } from '../coach/ideas';
 import { copy, dayBefore, isSaved, mealId, usual } from '../coach/meals';
 import { foodById, foodName, ate, portion, proteinIn, readMeal, stepOf, withGrams } from '../food';
 import { canPhoto, Guess, guessFood, pickPhoto } from '../food/photo';
@@ -43,10 +44,21 @@ export function WeighIn({ units }: { units: 'lb' | 'kg' }) {
   );
 }
 
+function Ideas({ add, close }: { add: (items: Ate[]) => void; close: () => void }) {
+  const s = useStore(); const { left, protein, list } = ideas(s);
+  return (
+    <Card>
+      <Row><T s="head" style={{ flex: 1 }}>What could I eat next?</T><IconBtn name="close" label="Close ideas" bg={C.wash} size={44} onPress={close} /></Row>
+      <T>{left < 150 ? "You're close to today's number. If you're still hungry, eat something." : protein > 5 ? `About ${num(left)} calories and ${protein} g of protein to go today.` : `About ${num(left)} calories to go today. You already have enough protein.`}</T>
+      {list.map((x) => <Row key={mealId(x.items)}><View style={{ flex: 1 }}><T raw b>{names(x.items)}</T><T s="small" c={C.soft}>{num(sumKcal(x.items))} cal, {sumProtein(x.items)} g protein</T>{x.hers && <T s="small" c={C.good}>You've had this before</T>}</View><IconBtn name="plus" label={`Add ${names(x.items)}`} bg={C.sky} size={44} onPress={() => add(x.items)} /></Row>)}
+      {list.length > 0 && <T s="small" c={C.soft}>The app doesn't know your allergies or diet, so skip anything you can't eat.</T>}
+    </Card>
+  );
+}
 export function Food({ onClose }: { onClose: () => void }) {
   const s = useStore(); const today = dayKey(new Date()); const [key, setKey] = useState(today);
   const [text, setText] = useState(''); const [items, setItems] = useState<Ate[]>([]); const [unknown, setUnknown] = useState<{ name: string; kcal: number | null }[]>([]); const [tried, setTried] = useState(false);
-  const [photo, setPhoto] = useState<'idle' | 'busy' | 'asked'>('idle'); const [guesses, setGuesses] = useState<Guess[]>([]); const [error, setError] = useState('');
+  const [photo, setPhoto] = useState<'idle' | 'busy' | 'asked'>('idle'); const [guesses, setGuesses] = useState<Guess[]>([]); const [error, setError] = useState(''); const [stuck, setStuck] = useState(false);
   useEffect(scrollToTop, []);
   const d = day(s, key); const { target, care, plan } = targetFor(s); const meals = s.meals.filter((m) => dayKey(m.date) === key); const left = target - d.eaten;
   const foods = meals.flatMap((m) => m.items); const protein = sumProtein(foods); const unsure = foods.filter((a) => proteinIn(a) === null).length; const often = usual(s); const before = dayBefore(s, key);
@@ -91,6 +103,7 @@ export function Food({ onClose }: { onClose: () => void }) {
         </View>}
         {tried && !items.length && !unknown.length && <T>I didn't find a food in that. Try naming it, such as "two eggs and toast".</T>}
       </Card>
+      {key === today && !d.closed && !items.length && (stuck ? <Ideas add={again} close={() => setStuck(false)} /> : <Btn kind="line" label="What could I eat next?" onPress={() => setStuck(true)} />)}
       {(before.length > 0 || often.length > 0 || s.favorites.length > 0) && <Card>
         <T s="head">Eat it again</T>
         {before.length > 0 && !items.length && <Btn kind="line" label={key === today ? 'Same as yesterday' : 'Same as the day before'} onPress={() => again(before)} />}

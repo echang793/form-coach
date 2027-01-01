@@ -1,12 +1,16 @@
 import { FORMS } from '../engine/forms';
 import { FormId } from '../engine/types';
+import { dayKey } from './body';
+import { easierWeek } from './easier';
 import { byId, Exercise, LIBRARY, Pattern } from './library';
 import { pullupSet, stepExercise } from './pullups';
 import { restSeconds } from './records';
-import { ACTIVITIES, Activity, Goal, LoggedExercise, Profile, Routine, State } from './state';
+import { ACTIVITIES, Activity, Goal, LoggedExercise, Mood, Profile, Routine, State } from './state';
 
 export type Planned = { ex: Exercise; sets: number; reps: number; weight: number; why?: string };
-export type Session = { slot: number; title: string; kind: 'strength' | 'activity'; activity?: Activity; minutes: number; items: Planned[]; note: string };
+export type Session = { slot: number; title: string; kind: 'strength' | 'activity'; activity?: Activity; minutes: number; items: Planned[]; note: string;
+  /** What was changed for today, and whether that made it easier. */
+  changes?: string[]; light?: boolean };
 
 const DAY = 86400000;
 const daysSince = (date: string, now: number) => (now - new Date(date).getTime()) / DAY;
@@ -68,8 +72,11 @@ function repRange(goal: Goal, level: number, ex: Exercise): [number, number] {
   return [8, 12];
 }
 
-const history = (s: State, id: string): LoggedExercise[] =>
-  [...s.workouts].sort((a, b) => b.date.localeCompare(a.date)).flatMap((w) => w.exercises.filter((e) => e.id === id && e.sets.some((x) => x.done)));
+/** Newest first. Workouts made easier on purpose don't count, unless there is nothing else. */
+function history(s: State, id: string): LoggedExercise[] {
+  const of = (list: State['workouts']) => [...list].sort((a, b) => b.date.localeCompare(a.date)).flatMap((w) => w.exercises.filter((e) => e.id === id && e.sets.some((x) => x.done)));
+  const full = of(s.workouts.filter((w) => !w.light)); return full.length ? full : of(s.workouts);
+}
 
 /** One notch of weight: the smallest step most dumbbells and machines come in. */
 const notch = (weight: number, units: Profile['units']) => (units === 'lb' ? (weight < 50 ? 2.5 : 5) : weight < 25 ? 1 : 2.5);
@@ -166,12 +173,26 @@ function settle(s: State, chosen: Exercise, used: string[]): { ex: Exercise; why
   return { ex: best };
 }
 
+/** Patterns left out when something is sore. Core and gentle moves always stay. */
+const SORE: Record<'legs' | 'arms', Pattern[]> = { legs: ['squat', 'lunge', 'glute', 'hinge', 'complex', 'cardio'], arms: ['push', 'pull', 'overhead', 'arms', 'complex'] };
+/** The next session, changed to suit how she feels today and lighter in an easier week. */
+export function todaySession(s: State, now = Date.now()): Session {
+  return nextSession(s, now, s.today?.date === dayKey(now) ? s.today.mood : [], easierWeek(s, now) === 'on');
+}
 /** The next session follows what was actually done. Missed days are never stacked up. */
-export function nextSession(s: State, now = Date.now()): Session {
-  const p = s.profile!;
+export function nextSession(state: State, now = Date.now(), mood: Mood[] = [], easy = false): Session {
+  const is = (m: Mood) => mood.includes(m); const light = is('tired') || easy; const skip = [...(is('legs') ? SORE.legs : []), ...(is('arms') ? SORE.arms : [])];
+  const p: Profile = { ...state.profile!, minutes: is('short') ? Math.min(15, state.profile!.minutes) : state.profile!.minutes, equip: is('noKit') ? [] : state.profile!.equip };
+  const s: State = { ...state, profile: p, pullup: is('arms') || is('noKit') ? null : state.pullup };
+  const changes = [
+    ...(is('short') ? ['The most useful parts, in about 15 minutes.'] : []), ...(is('tired') ? ['Fewer sets and lighter weights. It still counts.'] : []),
+    ...(is('legs') && is('arms') ? ['Gentle movement only.'] : is('legs') ? ['Nothing hard on your legs.'] : is('arms') ? ['Nothing hard on your arms, chest or back.'] : []), ...(is('noKit') ? ['Nothing to set up or carry.'] : []),
+  ];
   const past = [...s.workouts].sort((a, b) => b.date.localeCompare(a.date));
   const slot = past.length ? past[0].slot + 1 : 0;
-  const order = week(p.goal, p.days); const kind = order[slot % order.length];
+  const order = week(p.goal, p.days); const usualKind = order[slot % order.length];
+  // Sore legs rule out running and jumping, and sore everywhere leaves only gentle movement.
+  const kind: Kind = (is('legs') && is('arms')) || (is('legs') && usualKind === 'cardio') ? 'move' : usualKind;
   const gap = past.length ? daysSince(past[0].date, now) : 0;
   const back = gap >= 10;
 
@@ -180,10 +201,10 @@ export function nextSession(s: State, now = Date.now()): Session {
   const liked = kind === 'cardio' ? p.enjoys.find((a) => a === 'run' && !p.avoid.includes('impact'))
     : kind === 'move' ? p.enjoys.filter((a) => a !== 'run' && !p.avoid.includes('floor')).sort((a, b) => lastDone(a).localeCompare(lastDone(b)))[0] : undefined;
   if (liked) {
-    const easyRun = liked === 'run' && (p.level === 1 || back);
-    const minutes = Math.min(easyRun ? 25 : 90, Math.round((back ? 0.7 : 1) * p.minutes / 5) * 5);
+    const easyRun = liked === 'run' && (p.level === 1 || back || light);
+    const minutes = Math.min(easyRun ? 25 : 90, Math.round((back || light ? 0.7 : 1) * p.minutes / 5) * 5);
     return {
-      slot, title: ACTIVITIES[liked], kind: 'activity', activity: liked, minutes, items: [],
+      slot, title: ACTIVITIES[liked], kind: 'activity', activity: liked, minutes, items: [], changes, light,
       note: easyRun ? 'Run for one minute, then walk for two, and repeat. Run slowly enough to talk.' : back ? 'Welcome back. Keep this one short and easy.' : liked === 'run' ? 'Run at a pace where you can still speak in full sentences.' : 'Move slowly and stop short of anything that pinches.',
     };
   }
@@ -192,6 +213,10 @@ export function nextSession(s: State, now = Date.now()): Session {
   const items: Planned[] = [];
   const add = (found: { ex: Exercise; why?: string }, lead?: string) => {
     const next = progress(s, found.ex, repeatedFault(s, found.ex), now);
+    if (light) {
+      const last = history(s, found.ex.id)[0]?.sets.filter((x) => x.done) ?? []; const reps = last.length ? Math.min(next.reps, ...last.map((x) => x.reps)) : next.reps; const weight = last.length ? Math.min(next.weight, ...last.map((x) => x.weight)) : next.weight;
+      items.push({ ex: found.ex, sets, reps, weight: weight > 0 ? lighter(weight, p.units) : 0, why: found.why }); return;
+    }
     items.push({ ex: found.ex, sets, reps: next.reps, weight: next.weight, why: found.why ?? next.why ?? lead });
   };
   let fixed: string | undefined;
@@ -199,15 +224,15 @@ export function nextSession(s: State, now = Date.now()): Session {
     // Her main exercises alternate between days. One slot is always kept for legs.
     const pull = pullupSet(s);
     if (pull) items.push({ ...pull, sets: Math.max(1, pull.sets - (back ? 1 : 0)), weight: 0 });
-    fixed = pull?.ex.id;
+    fixed = is('short') ? undefined : pull?.ex.id;
     const room = count - 1 - items.length;
-    const mains = MAIN.filter(([f]) => p.mains.includes(f) && !(pull && f === 'pullup')).map(([f, id]) => mainFor(s, f, id)).filter((e) => allowed(e, s) || (s.swaps[e.id] && allowed(byId(s.swaps[e.id])!, s)));
+    const mains = MAIN.filter(([f]) => p.mains.includes(f) && !(pull && f === 'pullup')).map(([f, id]) => mainFor(s, f, id)).filter((e) => allowed(e, s) || (s.swaps[e.id] && allowed(byId(s.swaps[e.id])!, s))).filter((e) => !skip.includes(e.pattern));
     const today = mains.filter((_, i) => mains.length <= room || i % 2 === (kind === 'A' ? 0 : 1)).slice(0, room);
     for (const ex of today) {
       const found = settle(s, ex, items.map((i) => i.ex.id));
-      if (allowed(found.ex, s) && !items.some((i) => i.ex.id === found.ex.id)) add(found);
+      if (allowed(found.ex, s) && !skip.includes(found.ex.pattern) && !items.some((i) => i.ex.id === found.ex.id)) add(found);
     }
-    if (items.length && !items.some((i) => LEGS.includes(i.ex.pattern))) {
+    if (items.length && !is('legs') && !items.some((i) => LEGS.includes(i.ex.pattern))) {
       const legs = (kind === 'A' ? (['squat', 'glute', 'lunge'] as const) : (['glute', 'lunge', 'squat'] as const)).map((q) => pick(s, q, items.map((i) => i.ex.id))).find((f) => f);
       if (legs) add({ ...legs, why: legs.why ?? 'Added for your legs, to balance your main exercises.' });
     }
@@ -215,7 +240,7 @@ export function nextSession(s: State, now = Date.now()): Session {
   const covered = items.flatMap((i) => [i.ex.pattern, ...(i.ex.pattern === 'complex' ? IN_COMBO : [])]);
   const patterns: Pattern[] = [...PATTERNS[kind].filter((q) => !covered.includes(q)), 'glute', 'squat', 'lunge', 'core', 'mobility', ...(items.some((i) => i.ex.pattern === 'complex') ? [] : ['pull', 'push'] as Pattern[]), 'pull', 'push'];
   for (const pattern of patterns) {
-    if (items.length >= count) break;
+    if (items.length >= count) break; if (skip.includes(pattern)) continue;
     const found = pick(s, pattern, items.map((i) => i.ex.id));
     if (!found) continue;
     add(found);
@@ -223,9 +248,10 @@ export function nextSession(s: State, now = Date.now()): Session {
   if (covered.length) items.sort((a, b) => ORDER.indexOf(a.ex.pattern) - ORDER.indexOf(b.ex.pattern));
   const strong = kind === 'A' || kind === 'B'; const sore = strong && past[0]?.kind === 'strength' && past[0].exercises.length > 0 && gap < 1.4 && p.days <= 4;
   const plan = fit(items, p, fixed, back);
+  if (light && !is('short')) for (const i of plan) i.sets = Math.max(1, Math.round(i.sets * 0.6));
   return {
-    slot, title: TITLES[kind], kind: 'strength', minutes: Math.max(5, Math.round(estimate(plan, p.goal) / 5) * 5), items: plan,
-    note: back ? 'Welcome back. One less set today to ease in.' : past.length && (gap < 0.75 || sore) ? 'You trained recently. Muscles grow on rest days, so waiting until tomorrow is a good choice too.' : 'Start with five easy minutes of walking or marching to warm up.',
+    slot, title: TITLES[kind], kind: 'strength', minutes: Math.max(5, Math.round(estimate(plan, p.goal) / 5) * 5), items: plan, changes, light,
+    note: back ? 'Welcome back. One less set today to ease in.' : past.length && (gap < 0.75 || sore) ? 'You trained recently. Muscles grow on rest days, so waiting until tomorrow is a good choice too.' : 'A short warm-up comes first.',
   };
 }
 

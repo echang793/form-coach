@@ -13,6 +13,8 @@ Every push to `main` tests the app and puts it on GitHub Pages (`.github/workflo
 
 **Wrong results.** "This looks wrong" on a form check makes the plan ignore it and shares a text file with joint positions and a note, never video or pictures. To turn one into a test, save it in `tests/real` and run `analyzeClip(report.clips[0], report.form)` (`src/engine/report.ts`).
 
+**Today's changes.** "Not feeling this today?" shortens or eases one day's workout (`todaySession` in `src/coach/planner.ts`). After five full weeks of three or more workouts, the sixth is lighter (`easier.ts`). Workouts made easier on purpose are marked `light` and never lower the next weights. Warm-up moves come from `warmup.ts`, meal ideas from `ideas.ts`, and waist and hips from `measure.ts`.
+
 **Protein** comes from the same USDA list as calories. 76 foods, mostly Chinese dishes, are estimates.
 
 `tests/real` holds joint positions from real exercise videos, so changes to the form rules are checked against real people.

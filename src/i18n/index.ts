@@ -29,6 +29,11 @@ const TEMPLATES: [string, string][] = [
   ['More {x}', '增加{x}'], ['Less {x}', '减少{x}'], ['Add {x}', '添加{x}'], ['Use {x}', '改用{x}'],
   ['Last backup: {x}', '上次备份：{x}'],
   // Food and weight
+  ['{n} easy moves, {m} seconds each. They get you ready for today\'s workout.', '{n} 个轻松的动作，每个 {m} 秒，为今天的训练做好准备。'], ['Move {n} of {m}', '第 {n}/{m} 个动作'],
+  ['About {n} calories and {m} g of protein to go today.', '今天还差大约 {n} 卡和 {m} 克蛋白质。'], ['About {n} calories to go today. You already have enough protein.', '今天还差大约 {n} 卡。蛋白质已经够了。'],
+  ['{x}: about the same since {name}.', '{x}：与{name}相比基本没变。'], ['{x}: {n} in smaller since {name}.', '{x}：比{name}小了 {n} 英寸。'], ['{x}: {n} in bigger since {name}.', '{x}：比{name}大了 {n} 英寸。'], ['{x}: {n} cm smaller since {name}.', '{x}：比{name}小了 {n} 厘米。'], ['{x}: {n} cm bigger since {name}.', '{x}：比{name}大了 {n} 厘米。'],
+  ['Check that number. It should be between {n} in and {m} in.', '请检查这个数字，它应该在 {n} 到 {m} 英寸之间。'], ['Check that number. It should be between {n} cm and {m} cm.', '请检查这个数字，它应该在 {n} 到 {m} 厘米之间。'], ['Measure again around {name}. More often than that mostly shows noise.', '请在{name}前后再量一次。量得太频繁，看到的多半只是误差。'],
+  ['Waist {n} in, Hips {m} in', '腰围 {n} 英寸，臀围 {m} 英寸'], ['Waist {n} cm, Hips {m} cm', '腰围 {n} 厘米，臀围 {m} 厘米'], ['Waist {n} in', '腰围 {n} 英寸'], ['Waist {n} cm', '腰围 {n} 厘米'], ['Hips {n} in', '臀围 {n} 英寸'], ['Hips {n} cm', '臀围 {n} 厘米'],
   ['{n} cal, {m} g protein', '{n} 卡，蛋白质 {m} 克'], ['{n} of about {m} g protein', '蛋白质 {n} / 约 {m} 克'], ['{n} of about {m} g', '{n} / 约 {m} 克'], ['{n} g protein', '蛋白质 {n} 克'], ['Forget {x}', '不再收藏{x}'], ['{n} of {m} cal', '{n} / {m} 卡'], ['{n} cal', '{n} 卡'], ['{n} calories', '{n} 卡'], ['calories eaten, of about {n}', '卡（已摄入），目标约 {n} 卡'],
   ['For your height, I can plan for {n} to {x}', '按你的身高，我可以为 {n} 到 {x}的目标制定计划'], ['{x} is too soon to be safe', '{x}太早了，不够安全'], ['At the fastest pace I\'d recommend, you\'d get there around {x}', '按我建议的最快速度，大约在{x}达到'], ['Losing or gaining faster mostly costs you muscle and makes it harder to keep', '更快地减重或增重，多半会损失肌肉，也更难保持'],
   ['Eat about {n} calories a day', '每天大约摄入 {n} 卡'], ['That\'s about {n} less than you use, or around {x} a week', '比你的消耗少约 {n} 卡，每周大约变化 {x}'], ['That\'s about {n} more than you use, or around {x} a week', '比你的消耗多约 {n} 卡，每周大约变化 {x}'], ['You\'d reach {x} around {y}', '大约在{y}达到 {x}'],

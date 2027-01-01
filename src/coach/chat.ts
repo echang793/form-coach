@@ -1,7 +1,7 @@
 import { amount } from './feedback';
 import { FORM_LIST, FORMS } from '../engine/forms';
 import { amountText, byId, Exercise, LIBRARY } from './library';
-import { alternatives, nextSession } from './planner';
+import { alternatives, todaySession } from './planner';
 import { pullupSet } from './pullups';
 import { dayKey, eatenOn, targetFor } from './body';
 import { Msg, State } from './state';
@@ -33,7 +33,7 @@ export function findExercise(text: string, s: State): Exercise | undefined {
   const ex = id ? byId(id) : undefined;
   // Prefer the version that is in the next session, so "swap squats" acts on the real one.
   if (ex && s.profile) {
-    const planned = nextSession(s).items.find((i) => i.ex.pattern === ex.pattern && (i.ex.id === ex.id || (i.ex.form && i.ex.form === ex.form)));
+    const planned = todaySession(s).items.find((i) => i.ex.pattern === ex.pattern && (i.ex.id === ex.id || (i.ex.form && i.ex.form === ex.form)));
     if (planned) return planned.ex;
   }
   return ex;
@@ -74,7 +74,7 @@ export function reply(input: string, s: State): Reply {
   if (has(t, /\b(swap|replace|instead|alternative|substitut\w*|switch|don't like|hate|change)\b|替换|替換|换|換|代替|取代|不喜欢|不喜歡/)) {
     if (!ex) return { text: 'Which exercise would you like to swap? For example, "swap push-ups".' };
     // Act on what is really in the plan, or the swap would do nothing.
-    const planned = nextSession(s).items.find((i) => i.ex.id === ex.id) ?? nextSession(s).items.find((i) => i.ex.pattern === ex.pattern);
+    const planned = todaySession(s).items.find((i) => i.ex.id === ex.id) ?? todaySession(s).items.find((i) => i.ex.pattern === ex.pattern);
     if (!planned) return { text: `${ex.name} isn't in your next workout. Other ways to train it: ${alternatives(s, ex.id).slice(0, 3).map((e) => e.name.toLowerCase()).join(', ') || 'none with your current equipment'}.` };
     const from = planned.ex;
     const lead = from.id === ex.id ? '' : `Your next workout has ${from.name.toLowerCase()} for this. `;
@@ -91,7 +91,7 @@ export function reply(input: string, s: State): Reply {
     return { text: `One clip is enough. Prop the phone up, keep your whole body in the picture, and do at least three reps. Ask me about one exercise and I'll tell you the best angle. I can check: ${FORM_LIST.map((f) => f.name.toLowerCase()).join(', ')}.`, action: { kind: 'go', to: 'check', label: 'Check my form' } };
   }
   if (has(t, /\b(today|next workout|what should i do|plan|session|workout for)\b|今天|下一次|下次|接下来|练什么|練什麼|该做什么|安排|计划/) && !has(t, /how (was|did|is|do)|怎么样|如何/)) {
-    const n = nextSession(s);
+    const n = todaySession(s);
     return { text: n.kind === 'activity' ? `Next up is ${n.title.toLowerCase()} for ${n.minutes} minutes. ${n.note}` : `Next up is ${n.title}: ${n.items.map((i) => i.ex.name.toLowerCase()).join(', ')}. ${n.note}`, action: { kind: 'go', to: 'today', label: 'See the workout' } };
   }
   if (has(t, /how (was|is|did|'s)|my form|look(ed)? (ok|good|right)|improv\w*|progress|better|(姿势|姿勢|动作|動作).{0,6}(怎么样|怎麼樣|如何|对吗|对不对|好吗|标准吗)|做得(怎么样|好|对)|进步|進步|进度/)) {
@@ -108,7 +108,7 @@ export function reply(input: string, s: State): Reply {
   if (has(t, /\b(sore|soreness|ache|aching|stiff|tired|exhausted|rest day|recover\w*|sleep|days? off)\b|酸|僵硬|累|疲劳|疲惫|休息日|恢复|睡/)) return { text: 'General muscle soreness for a day or two after training is common. Easy walking or gentle mobility is fine. Train a different area or take the day off, and your plan will wait for you. If it is sharp, in a joint, or not easing, stop and get it looked at.' };
   if (has(t, /how (much|heavy)|what weight|heavier|which weight|too (light|heavy)|多重|重量|更重|加重|太轻|太重/)) return { text: 'Pick a weight you could lift for two or three more reps with the same form. Your next workout goes up slightly after one easy session or two solid ones.' };
   if (has(t, /how (many|long)|\brest between\b|\bsets\b|\breps\b|多久|几组|幾組|几次|幾次|多少(组|次)|组间/)) return { text: `${p.goal === 'strength' ? 'For strength, rest about two minutes between hard sets.' : 'Rest about 60 to 90 seconds between sets, and longer if your form slips.'} Your sets and reps are listed in each workout.`, action: { kind: 'go', to: 'today', label: 'See the workout' } };
-  if (has(t, /warm.?up|热身|熱身/)) return { text: 'Do five easy minutes of walking or marching, then one light set of your first exercise. Save long stretches for afterwards.' };
+  if (has(t, /warm.?up|热身|熱身/)) return { text: 'Each workout starts with a short warm-up picked for that day. After it, do one light set of your first exercise. Save long stretches for afterwards.' };
   if (has(t, /motivat\w*|don't (want|feel like)|lazy|skip|missed|busy|动力|不想(练|动)|懒|偷懒|错过|没时间|很忙|太忙/)) return { text: "Missed days don't pile up here. Your next workout is simply the next one. If time is short, do the first two exercises and call it done.", action: { kind: 'go', to: 'today', label: 'See the workout' } };
   if (ex) return { text: `${ex.name}: ${ex.how}${ex.form ? ` ${FORMS[ex.form].checks[0].cue}` : ''}`, action: ex.form ? { kind: 'go', to: 'check', label: 'Check my form' } : undefined };
   if (has(t, /\b(hi|hello|hey|thanks|thank you)\b|你好|您好|嗨|哈喽|谢谢|謝謝|早上好/)) return { text: `Hi${p.name ? ` ${p.name}` : ''}. Ask me about your next workout, your form, swapping an exercise or how to film a set.` };

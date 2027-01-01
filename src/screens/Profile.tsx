@@ -81,7 +81,7 @@ function WeightPlan() {
   if (!d) return (
     <Ask q="Food and weight" help={s.body ? 'You have a weight goal and a food log.' : 'Off. You only see workouts and form checks.'}>
       <Btn kind="line" label={s.body ? 'Change my weight goal' : 'Set up a weight goal'} onPress={() => { setD(s.body ? draftOf(s.body, Math.round(trendKg(s) * 10) / 10) : emptyDraft()); setPage(1); }} />
-      {s.body && <Btn kind="text" label="Turn off food and weight" onPress={() => confirm('Turn off food and weight?', 'Your goal, weigh-ins and food log are deleted. Workouts and form checks stay.', 'Turn off', () => update((o) => ({ ...o, body: null, weights: [], meals: [], favorites: [], closed: [] })))} />}
+      {s.body && <Btn kind="text" label="Turn off food and weight" onPress={() => confirm('Turn off food and weight?', 'Your goal, weigh-ins and food log are deleted. Workouts and form checks stay.', 'Turn off', () => update((o) => ({ ...o, body: null, weights: [], measures: [], meals: [], favorites: [], closed: [] })))} />}
     </Ask>);
   const plain = minor(d) || d.care === 'yes'; const body = plain ? null : finished(d, p);
   const save = () => { update((o) => ({ ...o, body: body!, weights: [...o.weights.filter((w) => w.date !== dayKey(new Date())), { date: dayKey(new Date()), kg: body!.startKg }] })); setD(null); };

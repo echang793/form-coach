@@ -2,14 +2,17 @@ import { tr } from '../i18n';
 import { ReactNode, useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { amountText, byId } from '../coach/library';
-import { nextSession, routineSession, Session } from '../coach/planner';
+import { todaySession, routineSession, Session } from '../coach/planner';
 import { STEP_INFO } from '../coach/pullups';
 import { recap } from '../coach/recap';
 import { Best, newBests, showBest, thisWeek } from '../coach/records';
-import { Routine, Workout } from '../coach/state';
+import { dayKey } from '../coach/body';
+import { easierWeek, mondayOf } from '../coach/easier';
+import { Mood, MOODS, Routine, Workout } from '../coach/state';
+import { warmUp } from '../coach/warmup';
 import { FormId } from '../engine/types';
 import { newId, update, useStore } from '../store';
-import { Btn, C, Card, Figure, Icon, IconBtn, Row, Scene, scrollToTop, T, Tint, font } from '../ui/kit';
+import { Btn, C, Card, Figure, Icon, IconBtn, Pick, Row, Scene, scrollToTop, T, Tint, font } from '../ui/kit';
 import { Mode } from '../ui/theme';
 import { ShareCard } from '../ui/Share';
 import { Active } from './Active';
@@ -43,17 +46,19 @@ function Week({ workouts, onTint }: { workouts: Workout[]; onTint?: boolean }) {
 const hello = () => { const h = new Date().getHours(); return h < 12 ? 'Morning' : h < 18 ? 'Afternoon' : 'Evening'; };
 
 export function Today({ check, mode }: { check: (f: FormId) => void; mode: Mode }) {
-  const s = useStore(); const [editing, setEditing] = useState<Routine | null>(null); const [mine, setMine] = useState(false); const [food, setFood] = useState(false);
+  const s = useStore(); const [editing, setEditing] = useState<Routine | null>(null); const [mine, setMine] = useState(false); const [food, setFood] = useState(false); const [asking, setAsking] = useState(false);
   useEffect(scrollToTop, [mine, food]);
   if (s.draft) return <Active check={check} />;
   const done = s.workouts.find((w) => w.id === s.finished);
   if (editing) return <RoutineEditor start={editing} onClose={() => setEditing(null)} />;
   if (done) return <Summary w={done} onSave={setEditing} />;
   if (food && s.body) return <Food onClose={() => setFood(false)} />;
-  const n = nextSession(s); const p = s.profile!;
+  const n = todaySession(s); const p = s.profile!; const mood = s.today?.date === dayKey(new Date()) ? s.today.mood : []; const week = easierWeek(s);
+  const setMood = (m: Mood[]) => update((o) => ({ ...o, today: m.length ? { date: dayKey(new Date()), mood: m } : null }));
   const start = (n: Session) => update((o) => ({
     ...o, draft: {
-      id: newId(), date: new Date().toISOString(), title: n.title, kind: n.kind, slot: n.slot, minutes: n.kind === 'activity' ? n.minutes : undefined, startedAt: Date.now(), step: 0,
+      id: newId(), date: new Date().toISOString(), title: n.title, kind: n.kind, slot: n.slot, minutes: n.kind === 'activity' ? n.minutes : undefined, startedAt: Date.now(), step: 0, ...(n.light ? { light: true as const } : {}),
+      ...(n.items.length ? { warm: { ids: warmUp(o, n.items.map((i) => i.ex), n.minutes > 0 && n.minutes <= 15), at: 0, from: null } } : {}),
       exercises: n.items.map((i) => ({ id: i.ex.id, effort: null, sets: Array.from({ length: i.sets }, () => ({ reps: i.reps, weight: i.weight, done: false })) })),
     },
   }));
@@ -87,6 +92,15 @@ export function Today({ check, mode }: { check: (f: FormId) => void; mode: Mode 
         <View style={{ position: 'absolute', left: 18, bottom: 18 }}><Btn big label="Start" onPress={() => start(n)} style={{ paddingHorizontal: 40 }} /></View>
       </Scene>
       <T c={C.soft}>{n.note}</T>
+      {week === 'on' && <Card tint="mint"><T s="head">This is an easier week</T><T>You've trained five weeks in a row. Fewer sets and lighter weights this week let your body catch up, and next week picks up where you left off.</T><Btn kind="text" label="Train as usual instead" onPress={() => update((o) => ({ ...o, easySkip: mondayOf(Date.now()) }))} style={{ alignSelf: 'flex-start' }} /></Card>}
+      {week === 'skipped' && <Btn kind="text" label="Make this an easier week after all" onPress={() => update((o) => ({ ...o, easySkip: null }))} style={{ alignSelf: 'flex-start' }} />}
+      {!asking && !mood.length ? <Btn kind="line" label="Not feeling this today?" onPress={() => setAsking(true)} /> : <Card>
+        <T s="head">How is today?</T>
+        <View style={{ backgroundColor: C.wash, borderRadius: 24, padding: 10 }}><Pick multi options={MOODS} value={mood} onChange={setMood} /></View>
+        {n.changes?.map((c) => <T key={c}>{c}</T>)}
+        {(mood.includes('legs') || mood.includes('arms')) && <T s="small" c={C.soft}>Sore muscles are fine to train around. Sharp pain isn't, so rest and see a doctor if it doesn't ease.</T>}
+        <Btn kind="text" label={mood.length ? 'Back to the usual workout' : 'Close'} onPress={() => { setMood([]); setAsking(false); }} style={{ alignSelf: 'flex-start' }} />
+      </Card>}
       <BackupCard />
       {s.body && <FoodCard open={() => setFood(true)} />}
       {n.items.length > 0 && <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ paddingHorizontal: 20, gap: 10 }}>
@@ -122,7 +136,7 @@ const Stat = ({ v, l, tint }: { v: ReactNode; l: string; tint: Tint }) => <View 
 function Summary({ w, onSave }: { w: Workout; onSave: (r: Routine) => void }) {
   const s = useStore(); const p = s.profile!;
   useEffect(scrollToTop, []);
-  const next = nextSession(s); const records = newBests(s.workouts, w);
+  const next = todaySession(s); const records = newBests(s.workouts, w);
   const sets = w.exercises.reduce((n, e) => n + e.sets.filter((x) => x.done).length, 0);
   const week = thisWeek(s.workouts).filter((d) => d.trained).length;
   return (

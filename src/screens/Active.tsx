@@ -13,6 +13,7 @@ import { getState, update, useStore } from '../store';
 import { hush, say } from '../voice';
 import { Btn, C, Card, Icon, IconBtn, Ring, Row, Scene, sceneHeight, scrollToTop, Step, T, useNow, useStill, font } from '../ui/kit';
 import { Lesson } from './Lesson';
+import { WarmUp } from './WarmUp';
 import { confirm } from './Profile';
 
 const setDraft = (f: (d: Workout) => Workout) => update((s) => (s.draft ? { ...s, draft: f(s.draft) } : s));
@@ -27,20 +28,22 @@ export function Active({ check }: { check: (f: FormId) => void }) {
   const last = d.kind === 'activity' || step >= d.exercises.length - 1;
   const go = (to: number) => setDraft((o) => ({ ...o, step: to }));
   const finish = () => {
-    const { startedAt, step: _, restUntil: __, ...rest } = getState().draft!;
+    const { startedAt, step: _, restUntil: __, warm: ___, ...rest } = getState().draft!;
     // Left open overnight, the clock says nothing useful, so no time is recorded.
     const took = startedAt ? Math.round((Date.now() - startedAt) / 60000) : 0;
     const minutes = d.kind === 'activity' ? d.minutes : took > 0 && took < 240 ? took : undefined;
     const now = new Date().toISOString();
     hush();
-    update((o) => advance({ ...o, draft: null, finished: d.id, workouts: [...o.workouts, { ...rest, minutes, date: now }] }, d.id, now));
+    update((o) => advance({ ...o, draft: null, today: null, finished: d.id, workouts: [...o.workouts, { ...rest, minutes, date: now }] }, d.id, now));
   };
+  const leave = () => confirm('Leave this workout?', "It won't be saved.", 'Leave', () => { hush(); update((o) => ({ ...o, draft: null })); });
   const e = d.exercises[step]; const resting = d.restUntil !== undefined;
   const [barOn, barOff] = resting ? [C.violet, C.lilac2] : [C.good, C.mint2];
+  if (d.warm?.ids.length && byId(d.warm.ids[d.warm.at])) return <WarmUp d={d} onLeave={leave} />;
   return (
     <View style={{ gap: 16 }}>
       <Row>
-        <IconBtn name="close" label="Leave workout" bg={barOff} onPress={() => confirm('Leave this workout?', "It won't be saved.", 'Leave', () => { hush(); update((o) => ({ ...o, draft: null })); })} />
+        <IconBtn name="close" label="Leave workout" bg={barOff} onPress={leave} />
         <View style={{ flex: 1, flexDirection: 'row', gap: 6 }}>
           {d.exercises.length > 1 && d.exercises.map((x, i) => {
             const full = x.sets.every((y) => y.done);
