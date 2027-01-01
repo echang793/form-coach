@@ -65,7 +65,7 @@ function ActivityLog({ d }: { d: Workout }) {
       <Card>
         <Row><T s="lead" b>Time</T><Step label="minutes" value={d.minutes ?? 30} by={5} min={5} max={300} unit="minutes" onChange={(minutes) => setDraft((o) => ({ ...o, minutes }))} /></Row>
         <TextInput accessibilityLabel={tr('Notes')} multiline value={d.notes ?? ''} onChangeText={(notes) => setDraft((o) => ({ ...o, notes }))} placeholder={tr('How did it feel?')} placeholderTextColor={C.soft} style={{ backgroundColor: C.wash, borderRadius: 20, padding: 14, minHeight: 90, fontSize: 16, ...font('Roboto_400Regular'), color: C.ink, textAlignVertical: 'top' }} />
-        <T s="small" c={C.soft}>Form Coach records this activity but doesn't check its form yet.</T>
+        <T s="small" c={C.soft}>Rep & Bowl records this activity but doesn't check its form yet.</T>
       </Card>
     </View>
   );

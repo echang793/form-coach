@@ -1,4 +1,4 @@
-# Form Coach: implementation plan
+# Rep & Bowl: implementation plan
 
 > **Changed while building the prototype**
 > - Her iPhone 11 does not support Apple Intelligence, so coach chat uses a rule-based coach on the phone instead of Apple's model. This replaces the language model parts of sections 2, 4 and Phase 4.

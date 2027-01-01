@@ -1,5 +1,5 @@
 /**
- * Online coach for Form Coach, made to run as a Cloudflare Worker.
+ * Online coach for Rep & Bowl, made to run as a Cloudflare Worker.
  * It keeps the AI key off the phone, checks an invite code and caps daily use.
  * It stores only a daily count per code. It never stores or logs messages.
  */

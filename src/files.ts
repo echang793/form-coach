@@ -20,7 +20,7 @@ export async function readPictures(): Promise<Record<string, string>> { return {
 export async function writePictures(_: Record<string, string>) {}
 /** False when she closed the share sheet without choosing a place. */
 export async function exportBackup(text: string): Promise<boolean> {
-  const f = new File(Paths.cache, `form-coach-backup-${new Date().toISOString().slice(0, 10)}.json`);
+  const f = new File(Paths.cache, `rep-and-bowl-backup-${new Date().toISOString().slice(0, 10)}.json`);
   if (f.exists) f.delete();
   f.create();
   await f.write(text);

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds Form Coach and installs it on the iPhone plugged into this Mac.
+# Builds Rep & Bowl and installs it on the iPhone plugged into this Mac.
 # Run it again any time to update the app or renew the 7-day free signing.
 set -e
 cd "$(dirname "$0")"

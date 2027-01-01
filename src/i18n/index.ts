@@ -76,7 +76,7 @@ const RULES: Rule[] = TEMPLATES.map(([en, cn]) => {
 /** Two letters together, or the "s" in "30s". */
 const english = /[A-Za-z]{2}|\d ?s\b/;
 /** Words that stay as they are in Chinese. */
-const KEEP = /Form Coach|iPhone|Safari|Anthropic|AI\b|Expo Go|iCloud|form-coach-backup/g;
+const KEEP = /iPhone|Safari|Anthropic|AI\b|Expo Go|iCloud|rep-and-bowl-backup/g;
 
 function rule(t: string, loose: boolean): string | null {
   for (const { test, keys, out } of RULES) {

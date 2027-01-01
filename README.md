@@ -1,4 +1,4 @@
-# Form Coach
+# Rep & Bowl
 
 An iPhone app that measures exercise form from one video, plans workouts and tracks progress. It runs on the phone: no account and no video upload. An optional online coach is off unless you set it up (see `server/README.md`).
 
@@ -36,6 +36,11 @@ With a free Apple account, the app stops opening after 7 days. Run `install.sh` 
 | Squat | Front diagonal | Depth, knee tracking, torso lean, lowering speed | Heel lift, back rounding |
 | Reverse lunge | Side | Depth, torso lean, lowering speed (knee tracking needs the front) | Balance |
 | Glute bridge | Side | Hip height, pause at the top | Back arching |
+| Side plank | Front, facing the phone | Time held, hips sagging or high, shoulder position | Rolling forward or back |
+| Dumbbell overhead press | Front diagonal | Leaning back, height, lowering to the shoulders, lowering speed | Lower back, wrists |
+| Lateral raise | Front diagonal | Body swing, arm height, lowering speed (even arms needs the front) | Shrugging |
+| Dumbbell hip thrust | Side | Hip height, foot position, pause at the top, lowering speed | Back arching. Barbell plates hide the hips |
+| One-arm dumbbell row | Side, working arm nearest | Body swing, elbow height, straight arm, hinge, lowering speed | **Back rounding**, twisting |
 | Dumbbell Romanian deadlift | Side | Hinge depth, knee bend, lowering speed | **Back rounding** |
 
 Running, yoga and Pilates can be planned and logged, not checked. Machines are in workouts but not checked.

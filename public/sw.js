@@ -1,8 +1,8 @@
 // scripts/web.mjs fills in the names and the list, so each release gets a fresh cache.
-const APP = 'form-coach-app-BUILD'; const POSE = 'form-coach-pose-POSE';
+const APP = 'rep-and-bowl-app-BUILD'; const POSE = 'rep-and-bowl-pose-POSE';
 const FIRST = FILES;
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(APP).then((c) => c.addAll(FIRST)).then(() => self.skipWaiting())); });
-self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x.startsWith('form-coach-') && x !== APP && x !== POSE).map((x) => caches.delete(x)))).then(() => self.clients.claim())); });
+self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x.startsWith('rep-and-bowl-') && x !== APP && x !== POSE).map((x) => caches.delete(x)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin) return;
   // The page itself: newest version when online, saved version when not.

@@ -41,7 +41,7 @@ export async function writePictures(all: Record<string, string>) {
 }
 /** False when she closed the share sheet without choosing a place. The phone only allows sharing straight after a tap, so nothing may be awaited first. */
 export async function exportBackup(text: string): Promise<boolean> {
-  const file = new File([text], `form-coach-backup-${new Date().toISOString().slice(0, 10)}.json`, { type: 'application/json' });
+  const file = new File([text], `rep-and-bowl-backup-${new Date().toISOString().slice(0, 10)}.json`, { type: 'application/json' });
   if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); } catch (e) { if (!(e instanceof DOMException && e.name === 'AbortError')) throw e; return false; } return true; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); return true;
 }

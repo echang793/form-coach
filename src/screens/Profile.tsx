@@ -58,7 +58,7 @@ export function Onboarding() {
         <Ask q="What do you want help with?" help="You can change this later in Profile."><Pick options={{ train: 'Just workouts and form', both: 'Workouts, food and weight' }} value={focus ? [focus] : []} onChange={([f]) => setFocus(f)} /></Ask>
         {focus === 'both' && <Card tint="mint"><T>You'll set a weight goal and a date, get a timeline to reach it, and log what you eat each day.</T></Card>}
         <NameField p={p} set={set} /><LookPicker />
-        <Ask q="Used Form Coach before?" help="Bring back your history from a backup instead of setting up again."><RestoreBackup /></Ask>
+        <Ask q="Used Rep & Bowl before?" help="Bring back your history from a backup instead of setting up again."><RestoreBackup /></Ask>
       </>}
       {at === 'body' && <><T s="title">About your body</T><BodyFields d={d} set={setD} p={p} setP={set} /></>}
       {at === 'goal' && <><T s="title">Your goal</T><GoalFields d={d} set={setD} p={p} /></>}
@@ -68,7 +68,7 @@ export function Onboarding() {
         <Card tint="sky"><T>{p.days} {p.days === 1 ? 'workout' : 'workouts'} a week, {p.minutes} minutes each.</T>{body && <T>Your calorie target counts these workouts, so it may have changed a little.</T>}</Card>
         {!plain && !body && <Card tint="butter"><T b>Your new training days changed the plan. Go back to your goal to check it.</T></Card>}
         <Card tint="mint"><T b>Back up once a week</T><T>Your progress is saved only on this phone. I'll remind you on Today, and the steps are always in Profile.</T><Steps list={SAVE_STEPS} /></Card>
-        <Card tint="butter"><T b>Before you start</T><T s="small">Form Coach gives general fitness guidance, not medical care. It can miss problems or get things wrong. Stop if something hurts. If you have a health condition or injury, or you're pregnant, check with your doctor first.</T>{body && <T s="small">Calorie numbers are estimates and can be off by a quarter or more.</T>}</Card>
+        <Card tint="butter"><T b>Before you start</T><T s="small">Rep & Bowl gives general fitness guidance, not medical care. It can miss problems or get things wrong. Stop if something hurts. If you have a health condition or injury, or you're pregnant, check with your doctor first.</T>{body && <T s="small">Calorie numbers are estimates and can be off by a quarter or more.</T>}</Card>
       </>}
       {at === 'ready' ? <Btn big label="Create my plan" disabled={!plain && !body} onPress={done} /> : <Btn big label="Next" disabled={!ok} onPress={() => go(1)} />}
     </View>
@@ -131,7 +131,7 @@ function Reminders() {
     <Ask q="Workout reminders" help={canRemind ? undefined : "Reminders don't work in the web app. Set a repeating alarm in the Clock app instead."}>
       {!canRemind ? null : <Pick multi options={DAYS} value={(r?.days ?? []).map((d) => String(d) as keyof typeof DAYS)} onChange={(v) => set(v.length ? { hour: r?.hour ?? 17, minute: r?.minute ?? 0, days: v.map(Number).sort() } : null)} />}
       {canRemind && r && <Step label="reminder time" by={15} min={0} max={1425} value={r.hour * 60 + r.minute} show={time} onChange={(m) => set({ ...r, hour: Math.floor(m / 60), minute: m % 60 })} />}
-      {denied && r && <T c={C.fix}>Notifications are off for Form Coach, so reminders can't appear. Turn them on in iPhone settings, then change a day here.</T>}
+      {denied && r && <T c={C.fix}>Notifications are off for Rep & Bowl, so reminders can't appear. Turn them on in iPhone settings, then change a day here.</T>}
     </Ask>
   );
 }

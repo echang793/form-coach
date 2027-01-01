@@ -18,7 +18,7 @@ const shell = all.filter((f) => !f.startsWith('dist/pose/') && !/\/(sw\.js|metad
 const page = readFileSync('dist/index.html', 'utf8');
 const js = shell.filter((f) => f.endsWith('.js')).map((f) => readFileSync(f, 'utf8')).join('');
 const needed = ['./', ...shell.map((f) => f.slice(5)).filter((f) => f !== 'index.html' && (page.includes(f) || js.includes(f)))];
-writeFileSync('dist/sw.js', readFileSync('public/sw.js', 'utf8').replace("'form-coach-app-BUILD'", `'form-coach-app-${hash(shell)}'`).replace("'form-coach-pose-POSE'", `'form-coach-pose-${hash(all.filter((f) => f.startsWith('dist/pose/')))}'`).replace('= FILES', `= ${JSON.stringify(needed)}`));
+writeFileSync('dist/sw.js', readFileSync('public/sw.js', 'utf8').replace("'rep-and-bowl-app-BUILD'", `'rep-and-bowl-app-${hash(shell)}'`).replace("'rep-and-bowl-pose-POSE'", `'rep-and-bowl-pose-${hash(all.filter((f) => f.startsWith('dist/pose/')))}'`).replace('= FILES', `= ${JSON.stringify(needed)}`));
 // Read by Cloudflare Pages and Netlify. The page has the same policy in its <head> for other hosts.
 const csp = page.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)[1];
 writeFileSync('dist/.nojekyll', ''); // lets GitHub Pages serve folders that start with _
