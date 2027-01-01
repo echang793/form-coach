@@ -59,7 +59,7 @@ Tested: the measurement math, rep counting, planner, coach replies, backup forma
 
 ## Features
 
-- Form checks from one clip for 15 exercises: plank, side plank, pull-up, leg raise, curl, push-up combo, squat, lunge, push-up, glute bridge, hip thrust, Romanian deadlift, overhead press, lateral raise and dumbbell row
+- Form checks from one clip for 16 exercises: plank, side plank, wall sit, pull-up, leg raise, curl, push-up combo, squat, lunge, push-up, glute bridge, hip thrust, Romanian deadlift, overhead press, lateral raise and dumbbell row
 - Guided workout with rest and plank timers, spoken cues, goals, personal bests and history
 - Pull-up plan: hang, lower slowly, pull with help, full pull-ups. Moves up after two good workouts (`src/coach/pullups.ts`)
 - Her own workouts, which don't move the app's plan along
@@ -100,5 +100,7 @@ This part is optional and off unless it is chosen in setup or Profile. `src/coac
 `src/food` reads meals typed in English or Chinese. Calories come from USDA FoodData Central (survey foods, 2024, public domain). Entries marked `est` are not in that list and use typical values. Photos are matched on the phone by Google's AIY food model (Apache 2.0, `public/pose/food.tflite`). It can only suggest a dish. On a sample of Food-101 photos it was confident about roughly a third of them, and about five in six of those were right.
 
 ## Backups
+
+Updates never touch saved data. `tests/saved` holds data from past versions and `tests/keep.test.ts` fails, which also stops the release, if a new version would lose any of it or drop an exercise someone may have logged. Add a file there whenever a release saves something new, and never edit or delete an old one. The app also keeps a daily copy on the phone and opens it if the main save can't be read.
 
 Everything lives on one phone, so Today asks for a backup about once a week (`src/coach/backup.ts`). The file holds all history and the form-check pictures, and it restores on another phone. The app's data belongs to its web address, so moving or renaming the site leaves everyone with an empty app until they restore a backup.

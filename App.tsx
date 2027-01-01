@@ -17,6 +17,7 @@ import { Progress } from './src/screens/Progress';
 import { Today } from './src/screens/Today';
 import { notify } from './src/notify';
 import { load, setErrorHandler, useStore } from './src/store';
+import { RestoreBackup } from './src/ui/Backup';
 import { Install, needsInstall } from './src/ui/Install';
 import { LangToggle, Btn, C, FONT, Icon, onToTop, T, font } from './src/ui/kit';
 import { setMode } from './src/ui/theme';
@@ -45,8 +46,10 @@ export default function App() {
   const [install, setInstall] = useState(needsInstall);
   const [form, setForm] = useState<FormId | null>(null);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
-  const open = () => { setReady('loading'); load().then((m) => { if (m) notify('Starting fresh', m); setReady('yes'); }, () => setReady('failed')); };
+  const open = () => { setReady('loading'); load().then((m) => { if (m) notify('Your data was recovered', m); setReady('yes'); }, () => setReady('failed')); };
   useEffect(() => { onToTop(() => scroll.current?.scrollTo({ y: 0, animated: false })); setErrorHandler((m) => notify('Not saved', m)); open(); }, []);
+  // Restoring a backup from the screen above brings a profile back, so the app can carry on.
+  useEffect(() => { if (ready === 'failed' && s.profile) setReady('yes'); }, [ready, s.profile]);
   const picked = form ?? s.profile?.mains[0] ?? 'squat';
   const active = !!s.draft || !!s.finished; const onboarded = !!s.profile; const chatLength = s.chat.length;
   useEffect(() => { if (tab !== 'coach') scroll.current?.scrollTo({ y: 0, animated: false }); }, [tab, active, onboarded]);
@@ -65,7 +68,7 @@ export default function App() {
         <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
           {go && !training && <View style={{ width: '100%', maxWidth: 520, alignSelf: 'center', paddingHorizontal: 20, paddingTop: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><T b>Good Habits</T><LangToggle ground={ground === C.bg ? C.wash : C.card} /></View>}
           <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingTop: 12, paddingBottom: 44, width: '100%', maxWidth: 520, alignSelf: 'center' }}>
-            {ready === 'failed' ? <View style={{ gap: 16 }}><T s="title">Your data didn't open</T><T>Nothing was deleted. Try again, or restart the app.</T><Btn label="Try again" onPress={open} /></View>
+            {ready === 'failed' ? <View style={{ gap: 16 }}><T s="title">Your data didn't open</T><T>Nothing was deleted. Try again, or restart the app.</T><Btn label="Try again" onPress={open} /><T>If this keeps happening, restore your latest backup.</T><RestoreBackup /></View>
               : !go ? null
               : !s.profile && install ? <Install onSkip={() => setInstall(false)} />
               : !s.profile ? <Onboarding />

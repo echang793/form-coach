@@ -10,7 +10,7 @@ import { COACH_URL } from '../config';
 import { canRemind, syncReminders } from '../reminders';
 import { removeAllStills } from '../files';
 import { BackupHelp, RestoreBackup, Steps, SAVE_STEPS } from '../ui/Backup';
-import { getState, update, useStore } from '../store';
+import { forgetCopies, getState, update, useStore } from '../store';
 import { Btn, C, Card, Face, FONT, Icon, IconBtn, Pick, Row, Scene, scrollToTop, Step, T, Toggle, font } from '../ui/kit';
 import { confirm, notify } from '../notify';
 import { FIGURE_NAMES, FigureKind, look, Skin, SKIN_NAMES } from '../ui/theme';
@@ -82,7 +82,7 @@ function WeightPlan() {
   if (!d) return (
     <View style={{ gap: 12 }}><T c={C.soft}>{s.body ? 'You have a weight goal and a food log.' : 'Off. You only see workouts and form checks.'}</T>
       <Btn kind="line" label={s.body ? 'Change my weight goal' : 'Set up a weight goal'} onPress={() => { setD(s.body ? draftOf(s.body, Math.round(trendKg(s) * 10) / 10) : emptyDraft()); setPage(1); }} />
-      {s.body && <Btn kind="text" label="Turn off food and weight" onPress={() => confirm('Turn off food and weight?', 'Your goal, weigh-ins and food log are deleted. Workouts and form checks stay.', 'Turn off', () => update((o) => ({ ...o, body: null, weights: [], measures: [], meals: [], favorites: [], closed: [] })))} />}
+      {s.body && <Btn kind="text" label="Turn off food and weight" onPress={() => confirm('Turn off food and weight?', 'Your goal, weigh-ins and food log are deleted. Workouts and form checks stay.', 'Turn off', () => { update((o) => ({ ...o, body: null, weights: [], measures: [], meals: [], favorites: [], closed: [] })); forgetCopies(); })} />}
     </View>);
   const plain = minor(d) || d.care === 'yes'; const body = plain ? null : finished(d, p);
   const save = () => { update((o) => ({ ...o, body: body!, weights: [...o.weights.filter((w) => w.date !== dayKey(new Date())), { date: dayKey(new Date()), kg: body!.startKg }] })); setD(null); };
@@ -142,7 +142,7 @@ function PartView({ part }: { part: Part }) {
   return <>
     <BackupHelp />
     <Ask q="Your data" help="Your videos, pictures and history are stored only on this phone.">
-      <Btn kind="danger" label="Delete everything" onPress={() => confirm('Delete everything?', 'This removes your profile, workouts, form checks, food log, weight and pictures. It cannot be undone.', 'Delete', () => { try { removeAllStills(); } catch (e) { fail("The pictures weren't deleted")(e); return; } syncReminders(null).catch(fail("The reminders weren't cleared")); update((o) => ({ ...EMPTY, lang: o.lang })); })} />
+      <Btn kind="danger" label="Delete everything" onPress={() => confirm('Delete everything?', 'This removes your profile, workouts, form checks, food log, weight and pictures. It cannot be undone.', 'Delete', () => { try { removeAllStills(); } catch (e) { fail("The pictures weren't deleted")(e); return; } syncReminders(null).catch(fail("The reminders weren't cleared")); update((o) => ({ ...EMPTY, lang: o.lang })); forgetCopies(); })} />
     </Ask>
   </>;
 }
@@ -206,7 +206,7 @@ function LookPicker() {
   return (
     <Ask q="Your figure" help="It shows you every exercise.">
       <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 12 }}>{(Object.keys(FIGURE_NAMES) as FigureKind[]).map((k) => { const on = s.figure === k; return <Pressable key={k} accessibilityRole="radio" accessibilityLabel={tr(FIGURE_NAMES[k])} accessibilityState={{ checked: on }} aria-checked={on} onPress={() => update((o) => ({ ...o, figure: k }))} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingLeft: 8, paddingRight: 20, borderRadius: 36, borderWidth: 3, borderColor: on ? C.primary : 'transparent', backgroundColor: C.card }}><Face size={52} figure={k} /><T b>{FIGURE_NAMES[k]}</T></Pressable>; })}</View>
-      <View style={{ flexDirection: 'row', gap: 10 }}>{(Object.keys(SKIN_NAMES) as Skin[]).map((k) => <Pressable key={k} accessibilityRole="radio" accessibilityLabel={tr(`${SKIN_NAMES[k]} skin`)} accessibilityState={{ checked: s.skin === k }} aria-checked={s.skin === k} onPress={() => update((o) => ({ ...o, skin: k }))} style={{ width: 52, height: 52, borderRadius: 26, borderWidth: 4, borderColor: s.skin === k ? C.primary : 'transparent', padding: 3 }}><View style={{ flex: 1, borderRadius: 20, backgroundColor: look(k).skin }} /></Pressable>)}</View>
+      <View accessibilityRole="radiogroup" accessibilityLabel={tr('Skin tone')} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}><T b style={{ marginRight: 2 }}>Skin tone</T>{(Object.keys(SKIN_NAMES) as Skin[]).map((k) => <Pressable key={k} accessibilityRole="radio" accessibilityLabel={tr(`${SKIN_NAMES[k]} skin`)} accessibilityState={{ checked: s.skin === k }} aria-checked={s.skin === k} onPress={() => update((o) => ({ ...o, skin: k }))} style={{ width: 52, height: 52, borderRadius: 26, borderWidth: 4, borderColor: s.skin === k ? C.primary : 'transparent', padding: 3 }}><View style={{ flex: 1, borderRadius: 20, backgroundColor: look(k).skin }} /></Pressable>)}</View>
     </Ask>
   );
 }

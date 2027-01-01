@@ -106,6 +106,10 @@ function body(form: FormId, e: number, o: Required<SynthOptions>, rep: number): 
       const el: V = [s[0] + 0.03, s[1] - UPPER * Math.cos(rad(ua)), s[2] + m * UPPER * Math.sin(rad(ua))];
       out[`${side}Elb`] = el; out[`${side}Wri`] = [el[0] + 0.02, el[1] - FORE * Math.cos(rad(fa)), el[2] + m * FORE * Math.sin(rad(fa))];
     }
+  } else if (form === 'wall-sit') {
+    // `sag` is how far her thighs are from level, in radians. Plus is too high. `drift` tips the shins and `swing` leans her off the wall.
+    const k: [number, number] = [SHIN * Math.sin(rad(o.drift)), SHIN * Math.cos(rad(o.drift))]; const a = o.sag * e;
+    standing(k[0] - THIGH * Math.cos(a), k[1] + THIGH * Math.sin(a), o.swing); both('Ank', 0, 0, 0.1); both('Kne', k[0], k[1], 0.1);
   } else if (form === 'side-plank') {
     // Lying on her left side with her chest toward the phone, so the shoulders are one above the other.
     const su = 0.46; const run = 1.24; const at = (d: number): [number, number] => [-run * d, su + (0.1 - su) * d]; const h = at(0.38); h[1] -= o.sag * e; const k = at(0.72); k[1] -= o.sag * 0.4 * e; const a = at(1);
@@ -176,7 +180,7 @@ export function synth(form: FormId, options: SynthOptions = {}): RawClip {
   const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   const gauss = () => Math.sqrt(-2 * Math.log(rand() + 1e-9)) * Math.cos(2 * Math.PI * rand());
   const ease = (x: number) => (1 - Math.cos(Math.PI * Math.max(0, Math.min(1, x)))) / 2;
-  const still = form === 'plank' || form === 'side-plank'; const cycle = still ? o.seconds : form === 'complex' ? 10 : o.down + o.hold + o.up + o.rest;
+  const lie = form === 'plank' || form === 'side-plank'; const still = lie || form === 'wall-sit'; const cycle = still ? o.seconds : form === 'complex' ? 10 : o.down + o.hold + o.up + o.rest;
   if (still) o.reps = 1; const lead = o.walkIn ? 4 : 1;
   const total = lead * 2 + cycle * o.reps; const aspect = 9 / 16;
   const frames: number[][] = [];
@@ -189,7 +193,7 @@ export function synth(form: FormId, options: SynthOptions = {}): RawClip {
     let away = 0;
     if (o.walkIn && t < 3) away = 1 - t / 3;
     if (o.walkIn && t > total - 3) away = (t - total + 3) / 3;
-    const lying = form === 'pushup' || form === 'bridge' || still || form === 'hip-thrust' || form === 'complex';
+    const lying = form === 'pushup' || form === 'bridge' || lie || form === 'hip-thrust' || form === 'complex';
     const scale = (lying ? 0.3 : form === 'pullup' ? 0.36 : form === 'kneeRaise' ? 0.42 : 0.45) * (1 + away * 0.8);
     const row = [t];
     for (const j of JOINTS) {
@@ -197,7 +201,7 @@ export function synth(form: FormId, options: SynthOptions = {}): RawClip {
       const far = o.hideFar && j[0] === 'r' && j !== 'root';
       if (!v || far || (o.hideFeet && (j === 'lAnk' || j === 'rAnk'))) { row.push(0, 0, 0); continue; }
       const across = v[0] * Math.cos(rad(o.yaw)) + v[2] * Math.sin(rad(o.yaw));
-      const cx = form === 'pushup' || still ? 0.45 : form === 'complex' ? 0.4 : form === 'bridge' || form === 'hip-thrust' ? 0.12 : 0.28;
+      const cx = form === 'pushup' || lie ? 0.45 : form === 'complex' ? 0.4 : form === 'bridge' || form === 'hip-thrust' ? 0.12 : 0.28;
       row.push((cx + across * scale + away * 0.4 + gauss() * o.noise) / aspect, 0.12 + v[1] * scale + gauss() * o.noise, 0.8);
     }
     frames.push(row);

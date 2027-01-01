@@ -167,10 +167,11 @@ function pictures(raw: RawClip, checks: CheckResult[], frames: (Frame | null)[],
   });
 }
 
-/** Planks have no reps, so they are judged second by second. */
+/** Holds have no reps, so they are judged second by second. */
 function analyzeHold(raw: RawClip, def: FormDef, frames: Frame[], avoid: string[], clip: number): ClipOutcome {
   const rough = measure(frames); const side = def.id === 'side-plank';
   const holding = frames.map(({ p }) => {
+    if (def.holding) return def.holding(p, rough);
     const s = mid(p, 'Sho'); const h = mid(p, 'Hip'); const q = side ? propped(p) : null; const e = q?.e ?? mid(p, 'Elb'); const end = plankEnd(p);
     if (!s || !h || !end) return false;
     const low = Math.min(end.y, e?.y ?? end.y);
@@ -189,7 +190,7 @@ function analyzeHold(raw: RawClip, def: FormDef, frames: Frame[], avoid: string[
   const used = frames.slice(best[0], best[1] + 1).filter((_, i) => holding[best[0] + i]);
   const body = measure(used);
   // Shoulders on top of each other mean a side plank. In a normal plank seen from the side they overlap.
-  const seen = findView(used, body.torso, true); const view: View = side && seen !== 'side' ? 'front' : seen;
+  const seen = findView(used, body.torso, def.floor); const view: View = side && seen !== 'side' ? 'front' : seen;
   if (!def.checks.some((c) => c.views.includes(view))) return no("I can't judge this from that angle", def.filming);
   const begin = used[0].t;
   const checks: CheckResult[] = []; const unseen: ClipResult['unseen'] = [];
@@ -212,12 +213,12 @@ function analyzeHold(raw: RawClip, def: FormDef, frames: Frame[], avoid: string[
     const first = bad.find((r, i) => bad[i + 2]?.s === r.s + 2) ?? bad[0];
     checks.push({ id: c.id, label: c.label, status, value, display: c.show(value), badReps: [], clip, t: example.t, ...(status === 'fix' ? { from: first.s } : {}) });
   }
-  const trace: number[] = [];
-  for (let s = 0; s < Math.floor(hold); s++) {
+  const trace: number[] = []; // the hip line only means something in a plank
+  if (!def.holding) for (let s = 0; s < Math.floor(hold); s++) {
     const v = defined(used.filter((f) => f.t - begin >= s && f.t - begin < s + 1).map((f) => hipLine(f.p)));
     trace.push(v.length ? Math.round(median(v) * 1000) / 1000 : trace[s - 1] ?? 0);
   }
-  return { ok: true, view, reps: 0, hold: Math.round(hold), trace, avgRepSeconds: 0, checks, unseen, stills: pictures(raw, checks, used, clip, (c) => c.label) };
+  return { ok: true, view, reps: 0, hold: Math.round(hold), ...(def.holding ? {} : { trace }), avgRepSeconds: 0, checks, unseen, stills: pictures(raw, checks, used, clip, (c) => c.label) };
 }
 
 /** Splits each round of the combo into push-up, lift, standing and raise. */
@@ -324,7 +325,7 @@ export function combine(form: FormId, clips: ClipResult[], id: string, date: str
   const unseen = clips[0].unseen.filter((u) => !checks.some((c) => c.id === u.id));
   return {
     id, date, form, engine: ENGINE_VERSION, views: clips.map((c) => c.view),
-    reps: clips[0].reps, ...(clips[0].hold ? { hold: clips[0].hold, trace: clips[0].trace } : {}), avgRepSeconds: clips[0].avgRepSeconds, checks, unseen, stills: clips.flatMap((c) => c.stills),
+    reps: clips[0].reps, ...(clips[0].hold ? { hold: clips[0].hold, ...(clips[0].trace ? { trace: clips[0].trace } : {}) } : {}), avgRepSeconds: clips[0].avgRepSeconds, checks, unseen, stills: clips.flatMap((c) => c.stills),
   };
 }
 export type { Pose };

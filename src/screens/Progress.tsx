@@ -72,7 +72,7 @@ export function Progress({ goCheck }: { goCheck: () => void }) {
 }
 
 /** The library exercise that stands for each main exercise when setting a goal. */
-const GOAL_FOR: Record<FormId, string> = { plank: 'plank', pullup: 'pullup', kneeRaise: 'knee-raise', pushup: 'pushup', squat: 'bw-squat', lunge: 'reverse-lunge', bridge: 'glute-bridge', curl: 'curl', complex: 'complex', rdl: 'rdl', 'db-press': 'db-press', 'lateral-raise': 'lateral-raise', 'side-plank': 'side-plank', 'hip-thrust': 'hip-thrust', 'db-row': 'db-row' };
+const GOAL_FOR: Record<FormId, string> = { plank: 'plank', pullup: 'pullup', kneeRaise: 'knee-raise', pushup: 'pushup', squat: 'bw-squat', lunge: 'reverse-lunge', bridge: 'glute-bridge', curl: 'curl', complex: 'complex', rdl: 'rdl', 'db-press': 'db-press', 'lateral-raise': 'lateral-raise', 'side-plank': 'side-plank', 'hip-thrust': 'hip-thrust', 'db-row': 'db-row', 'wall-sit': 'wall-sit' };
 function Goals() {
   const s = useStore(); const p = s.profile!; const best = bests(s.workouts);
   const ids = p.mains.map((m) => GOAL_FOR[m]); const others = Object.values(best).filter((b) => !ids.includes(b.id));

@@ -32,6 +32,8 @@ export type FormDef = {
   /** Movement signal: about 0 at rest and larger with effort. */
   signal: (p: Pose, b: Body) => number | null;
   mode?: 'hold' | 'combo';
+  /** For holds that aren't planks: true while she is in position. */
+  holding?: (p: Pose, b: Body) => boolean;
   /** Extra test for "she is in position", such as hands on the bar. */
   gate?: (p: Pose, b: Body) => boolean;
   /** Which arm did this rep. The one with the higher forearm unless the exercise says otherwise. */
@@ -701,6 +703,52 @@ export const FORMS: Record<FormId, FormDef> = {
       letDown(0.8, 0.55, 'Take two slow counts to lower the weight.', 'The lowering half builds as much strength as the lift.'),
     ],
     easier: 'band-row', harder: 'db-row',
+  },
+  'wall-sit': {
+    id: 'wall-sit', name: 'Wall sit', floor: false, bestView: 'side', mode: 'hold', seconds: 180,
+    filming: 'Put the phone directly beside you at about knee height, far enough back to see you from head to feet.',
+    clip: 'Film the whole hold, up to three minutes.',
+    limits: 'Knees falling inward and hands pushing on your legs are not checked.',
+    needs: ['Sho', 'Hip', 'Kne', 'Ank'], minRange: 0, anchor: (p) => mid(p, 'Hip'), signal: () => null,
+    // Upright, sitting well below standing height, with the feet out in front of the hips.
+    holding: (p, b) => {
+      const s = mid(p, 'Sho'); const h = mid(p, 'Hip'); const k = mid(p, 'Kne'); const a = mid(p, 'Ank'); const t = thighAngle(h, k, b); if (!s || !h || !k || !a || t === null) return false;
+      return s.y - h.y > 0.8 * b.torso && Math.abs(t) < 52 && k.y - a.y > 0.45 * b.thigh && Math.abs(h.x - a.x) > 0.35 * b.thigh;
+    },
+    checks: [
+      {
+        id: 'shins', label: 'Foot position', views: ['side'],
+        value: ({ pose }) => { const h = mid(pose, 'Hip'); const k = mid(pose, 'Kne'); const a = mid(pose, 'Ank'); return h && k && a ? deg(Math.atan2((k.x - a.x) * Math.sign(k.x - h.x || 1), k.y - a.y)) : null; },
+        judge: (v) => over(12, 20)(Math.abs(v)), show: (v) => (Math.abs(v) <= 12 ? 'Shins upright' : v > 0 ? 'Feet too close to the wall' : 'Feet too far from the wall'),
+        good: 'Your knees stayed right above your ankles.',
+        cue: 'Move your feet until your knees are right above your ankles.',
+        why: 'Feet too close push your knees past your toes and load them more. Feet too far make you slide.',
+      },
+      {
+        id: 'depth', label: 'Sitting too high', views: ['side'], skipIf: ['deepKnee'],
+        value: ({ pose, body }) => thighAngle(mid(pose, 'Hip'), mid(pose, 'Kne'), body),
+        judge: over(13, 23), show: (v) => (v <= 13 ? 'Low enough' : 'Hips well above your knees'),
+        good: 'You sat low enough the whole time.',
+        cue: 'Slide down until your thighs are level with the floor. If your knees hurt, stay a little higher.',
+        why: 'Level thighs make the front of your legs work hardest. Sliding up makes the hold easier.',
+      },
+      {
+        id: 'low', label: 'Sitting too low', views: ['side'],
+        value: ({ pose, body }) => { const v = thighAngle(mid(pose, 'Hip'), mid(pose, 'Kne'), body); return v === null ? null : -v; },
+        judge: over(12, 20), show: (v) => (v <= 12 ? 'Not too low' : 'Hips below your knees'),
+        good: 'Your hips never dropped below your knees.',
+        cue: 'Slide up until your hips are level with your knees.',
+        why: 'Below level, your knees bend more than they need to and it is harder to stand back up.',
+      },
+      {
+        id: 'lean', label: 'Back off the wall', views: ['side'], value: lean,
+        judge: over(13, 20), show: (v) => (v <= 13 ? 'Back upright' : 'Leaning away from the wall'),
+        good: 'Your back stayed upright against the wall.',
+        cue: 'Press your back and shoulders flat against the wall.',
+        why: 'Leaning forward takes the work out of your legs.',
+      },
+    ],
+    easier: 'box-squat', harder: 'goblet-squat',
   },
 };
 export const FORM_LIST = Object.values(FORMS);

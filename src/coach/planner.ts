@@ -29,7 +29,7 @@ const PATTERNS: Record<Kind, Pattern[]> = {
   cardio: ['cardio', 'squat', 'cardio', 'core', 'cardio', 'glute'],
 };
 /** The library version of each main exercise, and the order they belong in: hardest while fresh, abs last. */
-const MAIN: [FormId, string][] = [['complex', 'complex'], ['pullup', 'pullup'], ['db-row', 'db-row'], ['squat', 'bw-squat'], ['lunge', 'reverse-lunge'], ['rdl', 'rdl'], ['pushup', 'pushup'], ['hip-thrust', 'hip-thrust'], ['bridge', 'glute-bridge'], ['db-press', 'db-press'], ['lateral-raise', 'lateral-raise'], ['curl', 'curl'], ['kneeRaise', 'knee-raise'], ['plank', 'plank'], ['side-plank', 'side-plank']];
+const MAIN: [FormId, string][] = [['complex', 'complex'], ['pullup', 'pullup'], ['db-row', 'db-row'], ['squat', 'bw-squat'], ['wall-sit', 'wall-sit'], ['lunge', 'reverse-lunge'], ['rdl', 'rdl'], ['pushup', 'pushup'], ['hip-thrust', 'hip-thrust'], ['bridge', 'glute-bridge'], ['db-press', 'db-press'], ['lateral-raise', 'lateral-raise'], ['curl', 'curl'], ['kneeRaise', 'knee-raise'], ['plank', 'plank'], ['side-plank', 'side-plank']];
 const ORDER: Pattern[] = ['complex', 'pull', 'squat', 'lunge', 'hinge', 'push', 'glute', 'overhead', 'arms', 'core', 'mobility', 'cardio'];
 /** Beginners start these two with an easier version. */
 const mainFor = (s: State, form: FormId, id: string): Exercise => (s.profile!.level === 1 && form === 'pullup' ? stepExercise(s, 'help') : byId(s.profile!.level === 1 && form === 'complex' ? 'complex-knees' : id)!);

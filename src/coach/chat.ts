@@ -19,7 +19,7 @@ const PREGNANT = /\b(pregnan\w*|postpartum|surgery|heart condition|blood pressur
 
 const WORDS: [RegExp, string][] = [
   [/dead.?hang|悬垂|悬挂/, 'dead-hang'], [/negative|slow lower|慢速下放|离心/, 'slow-negative'], [/combo|complex|man ?maker|组合/, 'complex'], [/pull.?ups?|chin.?ups?|引体|單槓|单杠/, 'pullup'], [/straight.?leg raise|直腿/, 'straight-leg-raise'], [/captain|(leg|knee) raise|roman chair|举腿|抬腿|舉腿|罗马椅/, 'knee-raise'],
-  [/goblet|高脚杯/, 'goblet-squat'], [/chair|box squat|椅子深蹲/, 'box-squat'], [/leg press|腿举|腿舉|倒蹬/, 'leg-press'], [/squat|深蹲/, 'bw-squat'],
+  [/wall.?(sit|squat)|靠墙(静|深)?蹲|靠墙坐|靠牆/, 'wall-sit'], [/goblet|高脚杯/, 'goblet-squat'], [/chair|box squat|椅子深蹲/, 'box-squat'], [/leg press|腿举|腿舉|倒蹬/, 'leg-press'], [/squat|深蹲/, 'bw-squat'],
   [/split|分腿蹲/, 'split-squat-hold'], [/lunge|弓步|箭步/, 'reverse-lunge'], [/step.?up|踏步|台阶/, 'step-up'],
   [/incline|上斜/, 'incline-pushup'], [/wall push|靠墙俯卧撑|扶墙/, 'wall-pushup'], [/push.?up|俯卧撑|伏地挺身|俯臥撐/, 'pushup'], [/floor press|地板卧推/, 'db-floor-press'], [/chest press|推胸/, 'chest-press'],
   [/pulldown|下拉/, 'lat-pulldown'], [/cable row|seated row|坐姿划船|绳索划船/, 'cable-row'], [/band row|弹力带划船/, 'band-row'], [/\brows?\b|划船/, 'db-row'],

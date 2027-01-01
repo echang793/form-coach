@@ -62,6 +62,8 @@ const slant = (hand: P2, foot: P2, from: number, to: number, e: number, c: Look,
 };
 /** Hands stay on the bar. e = 1 is chin over it. */
 const BAR: P2 = [30, -388];
+/** Sitting against a wall. The hips are placed so the thighs are level and the shins upright. */
+const wallSit = (c: Look, hip: P2, foot: P2 = FOOT, lean = 0): Node[] => [box(-127, -330, 13, 330, 3, c.metal3), ...rig(c, { hip, lean, leg: { to: foot }, arm: { a: [40, 192] }, arm2: { a: [48, 178] } })];
 const hangSide = (e: number): P2 => polar([mixN(12, 4, e), mixN(-283, -364, e)], -2, TOR);
 const deadBug = (e: number, c: Look): Node[] => {
   const near = e < 1; const u = near ? e : e - 1; const up: [number, number] = [177, 90]; const out: [number, number] = [mixN(177, 98, u), mixN(90, 92, u)]; const armUp: [number, number] = [180, 180]; const armOut: [number, number] = [mixN(180, 262, u), mixN(180, 266, u)];
@@ -73,6 +75,7 @@ export const MOVES: Record<string, Move> = {
   'bw-squat': { box: [-112, -372, 230, 382], key: 1, draw: (e, c) => ({ nodes: squatPose(e, c, 'reach') }) },
   'box-squat': { box: [-140, -372, 250, 382], key: 1, draw: (e, c) => ({ nodes: [...chair(-122, c), ...squatPose(e, c, 'reach', [-62, -114], 32)] }) },
   'leg-press': { box: [-120, -190, 340, 200], key: 1, draw: (e, c) => { const f: P2 = [mixN(158, 122, e), mixN(-124, -104, e)]; return { nodes: [...spin([box(-10, -128, 16, 150, 8, c.metal)], -48, -14, -46), box(-22, -44, 74, 14, 7, c.metal), box(-10, -32, 200, 10, 5, c.metal2), ...spin([box(-6, -48, 12, 92, 5, c.metal2)], 14, f[0] + 18, f[1] + 4), ...rig(c, { hip: [6, -62], lean: -46, leg: { to: f }, arm: { to: [12, -52] }, foot: -76, tilt: 34 })] }; } },
+  'wall-sit': { box: [-150, -340, 210, 350], key: 0, draw: (e, c) => ({ nodes: wallSit(c, [-88, -98 + 0.5 * wave(e)]) }) },
   'split-squat-hold': { box: [-200, -372, 310, 382], key: 1, draw: (e, c) => ({ nodes: [...chair(34, c), ...rig(c, { hip: [mixN(-74, -84, e), mixN(-156, -105, e)], lean: 5, leg: { to: FOOT }, leg2: { to: [-166, -31] }, arm: { to: [36, -182] }, arm2: { a: [4, 12] }, foot2: 58 })] }) },
   'db-reverse-lunge': { box: BOX.lunge, key: 1, draw: (e, c) => ({ nodes: lungePose(e, c, true) }) },
   'step-up': { box: [-90, -430, 220, 440], key: 0.5, draw: (e, c) => ({ nodes: [box(16, -46, 92, 46, 8, c.metal), box(16, -46, 92, 9, 4, c.metal2), ...rig(c, { hip: [mixN(-12, 47, ease(e)), mixN(-180, -231, e)], lean: 3 + 14 * Math.sin(Math.PI * e), leg: { to: [48, -60] }, leg2: { to: [mixN(-28, 57, e), mixN(-14, -59, clamp01(e * 1.35)) - 18 * Math.sin(Math.PI * e)] }, arm: { a: [mixN(-12, 4, e), mixN(6, 14, e)] }, arm2: { a: [mixN(16, 6, e), mixN(44, 16, e)] }, foot2: 24 * Math.sin(Math.PI * e) })] }) },
@@ -147,7 +150,7 @@ export function drawStill(still: Still, form: FormId, c: Look): Drawing | null {
   return { nodes: front(c, { sho: S, hip: [0, 0], legs, arms, bells: form !== 'side-plank' }), box: bounds, map, arm: form === 'side-plank' ? undefined : { Elb: high[0], Wri: high[1] } };
 }
 
-const HOLDS = ['plank', 'knee-plank', 'side-plank', 'dead-hang', 'arm-circles', 'hip-flexor', 'calf-stretch', 'chest-opener'];
+const HOLDS = ['plank', 'knee-plank', 'side-plank', 'wall-sit', 'dead-hang', 'arm-circles', 'hip-flexor', 'calf-stretch', 'chest-opener'];
 const BEATS = ['jumping-jack', 'fast-march', 'step-jack'];
 /** Moves whose hard part is on the way up. The rest start by lowering. */
 const LIFTS = ['pullup', 'assisted-pullup', 'foot-pullup', 'curl', 'band-curl', 'kneeRaise', 'knee-raise', 'straight-leg-raise', 'bridge', 'glute-bridge', 'short-bridge', 'single-leg-bridge', 'hip-thrust', 'chest-press', 'db-row', 'band-row', 'cable-row', 'lat-pulldown', 'prone-y', 'towel-row', 'leg-curl', 'step-up', 'db-press', 'lateral-raise', 'side-steps', 'standing-march', 'open-book', 'ankle-rock', 'cat-cow'];
@@ -199,6 +202,7 @@ export const WRONG: Record<string, { at: number; draw: (c: Look) => Node[]; righ
   'db-row': [{ at: 1, right: 0, draw: (c) => rowPose(0, c, { back: -24, tilt: 20 }) }],
   'hip-thrust': [{ at: 0, right: 1, draw: (c) => thrustPose(-102, c, { tilt: 2, back: 16 }) }],
   'lateral-raise': [{ at: 1, right: 1, draw: (c) => front(c, { bells: true, legs: feet(20), arms: [armF(-1, 128, 136), armF(1, 128, 136)] }) }],
+  'wall-sit': [{ at: 0, right: 0, draw: (c) => wallSit(c, [-88, -98], [-54, -14]) }, { at: 1, right: 0, draw: (c) => wallSit(c, [-88, -146]) }],
   'side-plank': [{ at: 0, right: 0, draw: (c) => front(c, { sho: [0, -84], hip: [-90, -32], legs: [[[-174, -17], [-256, -19]], [[-174, -31], [-252, -32]]], arms: [[[3, -16], [48, -11]], [[8, -160], [10, -186]]] }) }],
   complex: [{ at: 0, right: 6, draw: (c) => rig(c, { hip: [-52, -146], lean: 82, leg: { to: [-10, -14] }, arm: { to: [16, -30] }, bell: true, back: -26, tilt: 26 }) }, { at: 1, right: 10, draw: (c) => rig(c, { hip: [6, -184], lean: -18, leg: { to: [-6, -14] }, arm: { a: [172, 176] }, bell: true, tilt: 10 }) }],
 };

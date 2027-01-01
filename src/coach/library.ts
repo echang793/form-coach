@@ -17,6 +17,7 @@ export const LIBRARY: Exercise[] = [
   x('bw-squat', 'Bodyweight squat', 'squat', 1, 'Feet about shoulder width. Sit down between your hips and push the floor away.', { form: 'squat', loads: ['deepKnee'] }),
   x('goblet-squat', 'Goblet squat', 'squat', 2, 'Hold one dumbbell at your chest and squat with your elbows inside your knees.', { form: 'squat', equip: ['dumbbells'], weighted: true, loads: ['deepKnee'] }),
   x('leg-press', 'Leg press', 'squat', 1, 'Lower until your knees reach about a right angle. Keep your hips on the pad.', { equip: ['gym'], weighted: true, loads: ['deepKnee'] }),
+  x('wall-sit', 'Wall sit', 'squat', 1, 'Back flat on a wall, thighs level, knees right above your ankles. Hold and breathe.', { form: 'wall-sit', timed: true, loads: ['deepKnee'] }),
   x('split-squat-hold', 'Supported split squat', 'lunge', 1, 'Hold a wall or chair. Drop straight down only as far as feels comfortable, then stand back up.', { form: 'lunge', loads: ['deepKnee'], sides: true }),
   x('reverse-lunge', 'Reverse lunge', 'lunge', 2, 'Step back, lower your back knee toward the floor, then push through your front foot.', { form: 'lunge', loads: ['deepKnee'], sides: true }),
   x('db-reverse-lunge', 'Dumbbell reverse lunge', 'lunge', 3, 'Hold a dumbbell in each hand and step back under control.', { form: 'lunge', equip: ['dumbbells'], weighted: true, loads: ['deepKnee'], sides: true }),
@@ -78,6 +79,6 @@ export const amountText = (ex: Exercise | undefined, n: number) => `${n} ${ex?.t
 export function hurtBy(id: string): string[] {
   const ex = byId(id); const forms: FormId[] = ex?.form === 'complex' ? ['complex', 'pushup', 'rdl'] : ex?.form ? [ex.form] : [];
   const pull = ['pullup', 'assisted-pullup', 'foot-pullup', 'slow-negative', 'dead-hang'];
-  const more: Partial<Record<FormId, string[]>> = { pullup: pull, complex: ['db-press', 'incline-pushup'], pushup: ['incline-pushup', 'wall-pushup'], bridge: ['short-bridge', 'single-leg-bridge', 'hip-thrust'], plank: ['side-plank'], 'db-press': ['complex', 'complex-knees'], 'hip-thrust': ['glute-bridge', 'short-bridge', 'single-leg-bridge'] };
+  const more: Partial<Record<FormId, string[]>> = { pullup: pull, complex: ['db-press', 'incline-pushup'], pushup: ['incline-pushup', 'wall-pushup'], bridge: ['short-bridge', 'single-leg-bridge', 'hip-thrust'], plank: ['side-plank'], squat: ['wall-sit'], 'wall-sit': ['bw-squat', 'goblet-squat', 'leg-press'], 'db-press': ['complex', 'complex-knees'], 'hip-thrust': ['glute-bridge', 'short-bridge', 'single-leg-bridge'] };
   return [...new Set([id, ...(pull.includes(id) ? pull : []), ...forms.flatMap((f) => [...forForm(f).map((e) => e.id), ...(more[f] ?? [])])])];
 }

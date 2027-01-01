@@ -8,7 +8,7 @@ export type Frame = { t: number; p: Pose };
 export type RawClip = { aspect: number; duration: number; frames: number[][] };
 
 export type View = 'side' | 'angled' | 'front';
-export type FormId = 'plank' | 'pullup' | 'kneeRaise' | 'curl' | 'complex' | 'pushup' | 'squat' | 'lunge' | 'bridge' | 'rdl' | 'db-press' | 'lateral-raise' | 'side-plank' | 'hip-thrust' | 'db-row';
+export type FormId = 'plank' | 'pullup' | 'kneeRaise' | 'curl' | 'complex' | 'pushup' | 'squat' | 'lunge' | 'bridge' | 'rdl' | 'db-press' | 'lateral-raise' | 'side-plank' | 'hip-thrust' | 'db-row' | 'wall-sit';
 export type Status = 'good' | 'near' | 'fix';
 
 export type CheckResult = {

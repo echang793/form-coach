@@ -44,7 +44,7 @@ describe('figure', () => {
 
 it('the five newer exercises can be redrawn from her clip, from either side', () => {
   const c = look('pale', 'light');
-  for (const f of ['db-press', 'lateral-raise', 'side-plank', 'hip-thrust', 'db-row', 'bridge'] as const) for (const yaw of [0, 180]) {
+  for (const f of ['db-press', 'lateral-raise', 'side-plank', 'hip-thrust', 'db-row', 'bridge', 'wall-sit'] as const) for (const yaw of [0, 180]) {
     const r = analyzeClip(synth(f, { yaw }), f); if (!r.ok) throw new Error(`${f} ${yaw} ${r.title}`);
     const d = drawStill(r.stills[0], f, c); expect(d, f).not.toBeNull(); expect(JSON.stringify(d)).not.toMatch(/NaN/);
     if (f === 'bridge' || f === 'hip-thrust') { const g = (n: 'lSho' | 'lKne') => d!.map([r.stills[0].pose[n]![0] * r.stills[0].aspect, r.stills[0].pose[n]![1]])[0]; expect(g('lSho'), 'on her back, face up').toBeLessThan(g('lKne')); }

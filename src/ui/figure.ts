@@ -281,7 +281,7 @@ export const COMBO = { set: 6, tall: 8, over: 10 };
 
 /** e runs from 0 (rest) to 1 (hardest point). For the combo, e counts through its positions. */
 /** The rest have their own entry in moves.ts. */
-export type Drawn = Exclude<FormId, 'db-press' | 'lateral-raise' | 'side-plank' | 'hip-thrust' | 'db-row'>;
+export type Drawn = Exclude<FormId, 'db-press' | 'lateral-raise' | 'side-plank' | 'hip-thrust' | 'db-row' | 'wall-sit'>;
 export function pose(form: Drawn, e: number, c: Look): Pose {
   switch (form) {
     case 'pullup': return { nodes: pullup(e, c) };

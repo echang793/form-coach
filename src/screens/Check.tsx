@@ -55,7 +55,7 @@ export function Check({ form, setForm }: { form: FormId; setForm: (f: FormId) =>
   };
   useEffect(scrollToTop, [stage.at]);
   const sample = () => {
-    const r = analyzeClip(synth(form, { range: 0.1, yaw: FORMS[form].bestView === 'angled' ? 40 : 0, reps: form === 'complex' ? 3 : 6, ...(FORMS[form].mode === 'hold' ? { sag: form === 'plank' ? 0.13 : 0.09, sagFrom: 20 } : {}) }), form, []);
+    const r = analyzeClip(synth(form, { range: 0.1, yaw: FORMS[form].bestView === 'angled' ? 40 : 0, reps: form === 'complex' ? 3 : 6, ...(FORMS[form].mode === 'hold' ? { sag: form === 'wall-sit' ? 0.6 : form === 'plank' ? 0.13 : 0.09, sagFrom: 20 } : {}) }), form, []);
     if (r.ok) setStage({ at: 'sample', a: { ...combine(form, [r], 'sample', new Date().toISOString()), sample: true } });
   };
 

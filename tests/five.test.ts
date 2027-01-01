@@ -54,7 +54,7 @@ describe('side plank', () => {
 
 it('no exercise is ever scored as another one', () => {
   const yaw = (f: FormId) => (FORM_LIST.find((d) => d.id === f)!.bestView === 'angled' ? 40 : 0); const wrong: string[] = [];
-  const five = [...lifts, 'side-plank'] as FormId[];
+  const five = [...lifts, 'side-plank', 'wall-sit'] as FormId[];
   for (const a of FORM_LIST) for (const b of FORM_LIST) if (a.id !== b.id && (five.includes(a.id) || five.includes(b.id)) && analyzeClip(synth(a.id, { yaw: yaw(a.id) }), b.id).ok) wrong.push(`${a.id} scored as ${b.id}`);
   expect(wrong).toEqual([]);
 });
