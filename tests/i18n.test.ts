@@ -17,7 +17,7 @@ import { synth } from '../src/engine/synth';
 import { setLang, toZh, tr } from '../src/i18n';
 import zh from '../src/i18n/zh.json';
 
-const KEEP = /Form Coach|iPhone|Safari|Anthropic|AI|Expo Go|MB|iCloud/g;
+const KEEP = /Form Coach|iPhone|Safari|Anthropic|AI|Expo Go|MB|iCloud|form-coach-backup/g;
 /** Every English letter left over, apart from names. Single letters such as "Y" and "A" are part of exercise names. */
 const problem = (en: string) => { const z = toZh(en); return z === null ? `no Chinese: ${en}` : /[\u4e00-\u9fff]\./.test(z) ? `English full stop: ${en} -> ${z}` : /[A-Za-z]{2}|[a-z]/.test(z.replace(KEEP, '')) ? `English left: ${en} -> ${z}` : null; };
 const clean = (list: Iterable<string>) => expect([...new Set(list)].map(problem).filter(Boolean)).toEqual([]);
@@ -68,7 +68,7 @@ describe('Chinese covers the whole app', () => {
     const s = st({}, { analyses: checks });
     for (const f of FORM_LIST) { said.add(reply(`how was my ${f.name}`, s).text); said.add(reply(`how do I film a ${f.name}`, s).text); said.add(reply(`how is my ${f.name}`, st()).text); }
     for (const e of LIBRARY) { const r = reply(`swap ${e.name}`, s); said.add(r.text); if (r.action) said.add(r.action.label); said.add(reply(e.name, s).text); }
-    for (const q of ['next workout', 'how long', 'hi', 'zzz', 'warm up', 'sore', 'how heavy', 'skip', 'get better at pull-ups', 'film', 'how was my form', 'swap', 'protein', 'pregnant', 'my knee hurts', 'chest pain']) for (const x of [s, st({ enjoys: ['run'], goal: 'endurance' }), st({}, { pullup: { step: 'lower', since: '2026-01-01' } })]) said.add(reply(q, x).text);
+    for (const q of ['next workout', 'how long', 'hi', 'zzz', 'warm up', 'sore', 'how heavy', 'skip', 'get better at pull-ups', 'film', 'how was my form', 'swap', 'protein', 'how do I back up', 'pregnant', 'my knee hurts', 'chest pain']) for (const x of [s, st({ enjoys: ['run'], goal: 'endurance' }), st({}, { pullup: { step: 'lower', since: '2026-01-01' } })]) said.add(reply(q, x).text);
     clean(said);
   });
   it('spoken cues, records and the small labels around numbers', () => {
@@ -107,5 +107,5 @@ describe('the coach understands Chinese questions', () => {
   const s = st({ level: 2 }); const text = (q: string) => reply(q, s).text;
   it.each([['我胸口很痛', /Stop exercising now/], ['喘不过气', /Stop exercising now/], ['无法呼吸', /Stop exercising now/], ['刚才晕倒了', /Stop exercising now/], ['手臂发麻', /Stop exercising now/], ['膝盖疼', /Stop that exercise/], ['我扭伤了脚踝', /Stop that exercise/], ['我不想活了', /988/], ['想自杀', /988/], ['我吃完就催吐', /better support/], ['我怀孕了可以练吗', /midwife/], ['怎么减肥', /stick to training/], ['要吃多少蛋白质', /stick to training/]])('safety: %s', (q, want) => { expect(safety(q)?.text).toMatch(want); });
   it('everyday sore muscles are not treated as an injury', () => { expect(text('大腿肌肉酸痛')).toMatch(/General muscle soreness/); expect(text('胸部紧贴地面吗')).not.toMatch(/Stop exercising now/); });
-  it.each([['我下一次训练是什么？', /^Next up is/], ['我的动作做得怎么样？', /haven't checked/], ['替换俯卧撑', /Push-up|push-up/], ['深蹲应该怎么拍？', /^Squat: /], ['怎么提高引体向上', /pull-up plan/], ['组间休息多久', /Rest about/], ['热身怎么做', /five easy minutes/], ['平板支撑', /^Plank: /], ['你好', /^Hi/], ['用多重的哑铃', /Pick a weight/]])('%s', (q, want) => { expect(text(q)).toMatch(want); });
+  it.each([['我下一次训练是什么？', /^Next up is/], ['我的动作做得怎么样？', /haven't checked/], ['替换俯卧撑', /Push-up|push-up/], ['深蹲应该怎么拍？', /^Squat: /], ['怎么提高引体向上', /pull-up plan/], ['组间休息多久', /Rest about/], ['热身怎么做', /five easy minutes/], ['平板支撑', /^Plank: /], ['怎么备份数据', /back it up once a week/], ['换手机怎么办', /back it up/], ['你好', /^Hi/], ['用多重的哑铃', /Pick a weight/]])('%s', (q, want) => { expect(text(q)).toMatch(want); });
 });

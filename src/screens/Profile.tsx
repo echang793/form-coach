@@ -7,12 +7,11 @@ import { byId, Equip } from '../coach/library';
 import { ACTIVITIES, AVOIDS, EMPTY, EQUIPS, GOALS, Profile as P } from '../coach/state';
 import { COACH_URL } from '../config';
 import { canRemind, syncReminders } from '../reminders';
-import { readBackup } from '../coach/backup';
-import { backsUpPictures, pickBackup, removeAllStills, writePictures } from '../files';
-import { LastBackup, SaveBackup } from '../ui/Backup';
+import { removeAllStills } from '../files';
+import { BackupHelp, RestoreBackup, Steps, SAVE_STEPS } from '../ui/Backup';
 import { getState, update, useStore } from '../store';
 import { Btn, C, Card, Face, FONT, Pick, Row, Scene, scrollToTop, Step, T, Toggle, font } from '../ui/kit';
-import { notify } from '../notify';
+import { confirm, notify } from '../notify';
 import { FIGURE_NAMES, FigureKind, look, Skin, SKIN_NAMES } from '../ui/theme';
 import { Ask } from '../ui/Ask';
 import { Body, dayKey, trendKg } from '../coach/body';
@@ -59,6 +58,7 @@ export function Onboarding() {
         <Ask q="What do you want help with?" help="You can change this later in Profile."><Pick options={{ train: 'Just workouts and form', both: 'Workouts, food and weight' }} value={focus ? [focus] : []} onChange={([f]) => setFocus(f)} /></Ask>
         {focus === 'both' && <Card tint="mint"><T>You'll set a weight goal and a date, get a timeline to reach it, and log what you eat each day.</T></Card>}
         <NameField p={p} set={set} /><LookPicker />
+        <Ask q="Used Form Coach before?" help="Bring back your history from a backup instead of setting up again."><RestoreBackup /></Ask>
       </>}
       {at === 'body' && <><T s="title">About your body</T><BodyFields d={d} set={setD} p={p} setP={set} /></>}
       {at === 'goal' && <><T s="title">Your goal</T><GoalFields d={d} set={setD} p={p} /></>}
@@ -67,6 +67,7 @@ export function Onboarding() {
         <T s="title">{p.name.trim() ? `Ready, ${p.name.trim()}` : 'Ready'}</T>
         <Card tint="sky"><T>{p.days} {p.days === 1 ? 'workout' : 'workouts'} a week, {p.minutes} minutes each.</T>{body && <T>Your calorie target counts these workouts, so it may have changed a little.</T>}</Card>
         {!plain && !body && <Card tint="butter"><T b>Your new training days changed the plan. Go back to your goal to check it.</T></Card>}
+        <Card tint="mint"><T b>Back up once a week</T><T>Your progress is saved only on this phone. I'll remind you on Today, and the steps are always in Profile.</T><Steps list={SAVE_STEPS} /></Card>
         <Card tint="butter"><T b>Before you start</T><T s="small">Form Coach gives general fitness guidance, not medical care. It can miss problems or get things wrong. Stop if something hurts. If you have a health condition or injury, or you're pregnant, check with your doctor first.</T>{body && <T s="small">Calorie numbers are estimates and can be off by a quarter or more.</T>}</Card>
       </>}
       {at === 'ready' ? <Btn big label="Create my plan" disabled={!plain && !body} onPress={done} /> : <Btn big label="Next" disabled={!ok} onPress={() => go(1)} />}
@@ -91,8 +92,7 @@ function WeightPlan() {
     </Ask>
   );
 }
-export const confirm = (title: string, body: string, yes: string, go: () => void) =>
-  Platform.OS === 'web' ? window.confirm(`${tr(title)}\n\n${tr(body)}`) && go() : Alert.alert(tr(title), tr(body), [{ text: tr('Cancel'), style: 'cancel' }, { text: tr(yes), style: 'destructive', onPress: go }]);
+export { confirm };
 const fail = (title: string) => (e: unknown) => notify(title, e instanceof Error ? e.message : 'Please try again.');
 
 export function Profile() {
@@ -101,6 +101,7 @@ export function Profile() {
   return (
     <View style={{ gap: 28 }}>
       <Row style={{ justifyContent: 'flex-start' }}><Face size={64} /><T s="title">Profile</T></Row>
+      <BackupHelp />
       <Card><Appearance /><LookPicker /></Card>
       <WeightPlan />
       <NameField p={s.profile!} set={(profile) => update((o) => ({ ...o, profile }))} />
@@ -110,9 +111,7 @@ export function Profile() {
       <Ask q="During workouts"><Card style={{ paddingVertical: 8 }}><Toggle label="Spoken cues" value={s.voice} onChange={(voice) => update((o) => ({ ...o, voice }))} /></Card></Ask>
       <Reminders />
       <OnlineCoach />
-      <Ask q="Your data" help={backsUpPictures ? HELP : `${HELP} Backups don't include pictures.`}>
-        <SaveBackup /><LastBackup />
-        <Btn kind="line" label="Restore a backup" onPress={() => { const no = fail("The backup wasn't restored"); pickBackup().then((t) => { if (!t) return; const { state, pictures } = readBackup(t); confirm('Replace your current data?', 'Everything in the app now will be replaced by this backup.', 'Replace', () => { (Object.keys(pictures).length ? writePictures(pictures) : Promise.resolve()).then(() => { update(() => ({ ...state, lastBackup: new Date().toISOString(), backupLater: null })); syncReminders(state.reminders).catch(fail("The reminders weren't set")); }).catch(no); }); }).catch(no); }} />
+      <Ask q="Your data" help="Your videos, pictures and history are stored only on this phone.">
         <Btn kind="danger" label="Delete everything" onPress={() => confirm('Delete everything?', 'This removes your profile, workouts, form checks, food log, weight and pictures. It cannot be undone.', 'Delete', () => { try { removeAllStills(); } catch (e) { fail("The pictures weren't deleted")(e); return; } syncReminders(null).catch(fail("The reminders weren't cleared")); update((o) => ({ ...EMPTY, lang: o.lang })); })} />
       </Ask>
       {Platform.OS !== 'web' && <Btn kind="text" label="iPhone settings" onPress={() => { void Linking.openSettings(); }} />}
@@ -120,7 +119,6 @@ export function Profile() {
   );
 }
 
-const HELP = 'Your videos, pictures and history are stored only on this phone. Deleting the app deletes them, so save a backup to iCloud Drive every week. Use it to move to a new phone too.';
 const DAYS = { '0': 'Mon', '1': 'Tue', '2': 'Wed', '3': 'Thu', '4': 'Fri', '5': 'Sat', '6': 'Sun' } as const;
 const time = (m: number) => new Date(2000, 0, 1, Math.floor(m / 60), m % 60).toLocaleTimeString(getLang() === 'zh' ? 'zh-CN' : undefined, { hour: 'numeric', minute: '2-digit' });
 function Reminders() {
