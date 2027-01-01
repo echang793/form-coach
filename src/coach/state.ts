@@ -44,10 +44,14 @@ export type State = {
   meals: Meal[];
   /** Days she marked as fully logged, such as 2026-12-31. */
   closed: string[];
+  /** When a backup was last saved, and when she last chose to do it later. */
+  lastBackup: string | null; backupLater: string | null;
   voice: boolean;
   theme: 'auto' | 'light' | 'dark';
   /** Null follows the phone until she picks one. */
   lang: 'en' | 'zh' | null;
+  /** Who the drawings show. */
+  figure: 'woman' | 'man';
   /** Skin tone of the drawn figure. */
   skin: 'pale' | 'tan' | 'brown' | 'deep';
   /** Days count from Monday as 0. */
@@ -57,7 +61,7 @@ export type State = {
 };
 export type PullStep = 'hang' | 'lower' | 'help' | 'full';
 export type Routine = { id: string; name: string; items: { id: string; sets: number; reps: number }[] };
-export const EMPTY: State = { v: 1, profile: null, workouts: [], analyses: [], chat: [], swaps: {}, paused: {}, draft: null, targets: {}, finished: null, pullup: null, routines: [], recapSeen: null, body: null, weights: [], meals: [], closed: [], voice: true, theme: 'auto', lang: null, skin: 'pale', reminders: null, online: { on: false, code: '' } };
+export const EMPTY: State = { v: 1, profile: null, workouts: [], analyses: [], chat: [], swaps: {}, paused: {}, draft: null, targets: {}, finished: null, pullup: null, routines: [], recapSeen: null, figure: 'woman', lastBackup: null, backupLater: null, body: null, weights: [], meals: [], closed: [], voice: true, theme: 'auto', lang: null, skin: 'pale', reminders: null, online: { on: false, code: '' } };
 
 export const GOALS: Record<Goal, string> = { strength: 'Get stronger', muscle: 'Build muscle', fitness: 'Feel fitter', mobility: 'Move better', endurance: 'Improve cardio' };
 export const ACTIVITIES: Record<Activity, string> = { run: 'Running', yoga: 'Yoga', pilates: 'Pilates' };
@@ -75,5 +79,6 @@ export function parseState(text: string): State {
     throw new Error('This backup is damaged.');
   }
   if (s.profile && !list(s.profile.mains)) s.profile.mains = []; // saved before main exercises existed
-  return { ...EMPTY, ...s, swaps: s.swaps ?? {}, paused: s.paused ?? {}, targets: s.targets ?? {}, finished: null, body: s.body && typeof s.body.cm === 'number' && typeof s.body.goalKg === 'number' ? s.body : null, weights: list(s.weights) ? s.weights.filter((w: Weigh) => w && typeof w.kg === 'number' && w.date) : [], meals: list(s.meals) ? s.meals.filter((m: Meal) => m && m.date && list(m.items)) : [], closed: list(s.closed) ? s.closed : [], lang: s.lang === 'en' || s.lang === 'zh' ? s.lang : null, routines: list(s.routines) ? s.routines.filter((r: Routine) => r && r.id && list(r.items)) : [], online: { ...EMPTY.online, ...s.online } };
+  delete s.pictures; // kept apart from the saved state, see backup.ts
+  return { ...EMPTY, ...s, swaps: s.swaps ?? {}, paused: s.paused ?? {}, targets: s.targets ?? {}, finished: null, figure: s.figure === 'man' ? 'man' : 'woman', body: s.body && typeof s.body.cm === 'number' && typeof s.body.goalKg === 'number' ? s.body : null, weights: list(s.weights) ? s.weights.filter((w: Weigh) => w && typeof w.kg === 'number' && w.date) : [], meals: list(s.meals) ? s.meals.filter((m: Meal) => m && m.date && list(m.items)) : [], closed: list(s.closed) ? s.closed : [], lang: s.lang === 'en' || s.lang === 'zh' ? s.lang : null, routines: list(s.routines) ? s.routines.filter((r: Routine) => r && r.id && list(r.items)) : [], online: { ...EMPTY.online, ...s.online } };
 }

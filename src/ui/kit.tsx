@@ -7,7 +7,7 @@ import { getLang, tr } from '../i18n';
 import { update, useStore } from '../store';
 import { fromStill, headNodes, Node } from './figure';
 import { drawMove, moveBox, moveKey, movePhase } from './moves';
-import { C, getMode, Look, look, Palette } from './theme';
+import { FigureKind, C, getMode, Look, look, Palette } from './theme';
 export { C } from './theme';
 
 export const FONT = { body: 'Roboto_400Regular', mid: 'Roboto_600SemiBold', bold: 'Roboto_700Bold', black: 'Roboto_900Black' } as const;
@@ -96,12 +96,14 @@ function useRep(form: string, moving: boolean) {
 }
 /** `form` is a form check or any exercise id. */
 export const Figure = ({ form, width, height }: { form: string; width: number; height: number }) => {
-  const { skin } = useStore(); const mode = getMode(); const nodes = useMemo(() => drawMove(form, moveKey(form), look(skin, mode)).nodes, [form, skin, mode]);
+  const { skin, figure } = useStore(); const mode = getMode(); const nodes = useMemo(() => drawMove(form, moveKey(form), look(skin, mode, figure)).nodes, [form, skin, mode, figure]);
   // A tighter box than the moving version, because nothing has to fit but this one moment.
   const tight: Record<string, [number, number, number, number] | undefined> = { 'reverse-lunge': [-190, -290, 270, 300], 'db-reverse-lunge': [-190, -290, 270, 300], lunge: [-190, -290, 270, 300], 'goblet-squat': [-104, -286, 190, 296], 'bw-squat': [-104, -286, 220, 296], 'box-squat': [-136, -300, 250, 310], 'bodyweight-hinge': [-126, -300, 256, 310], 'complex-knees': [-108, -290, 214, 300], squat: [-104, -286, 190, 296], rdl: [-108, -290, 214, 300], complex: [-108, -290, 214, 300], curl: [-56, -366, 150, 376] };
   return <Svg width={width} height={height} viewBox={(tight[form] ?? moveBox(form)).join(' ')}><Nodes nodes={nodes} /></Svg>;
 };
-export const Face = ({ size = 44 }: { size?: number }) => { const { skin } = useStore(); return <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: C.peach2, overflow: 'hidden' }}><Svg width={size} height={size} viewBox="-46 -72 84 84"><Nodes nodes={headNodes(look(skin))} /></Svg></View>; };
+/** The drawn person, in the look chosen in Profile. */
+const useLook = () => { const { skin, figure } = useStore(); return look(skin, getMode(), figure); };
+export const Face = ({ size = 44, figure }: { size?: number; figure?: FigureKind }) => { const { skin, figure: own } = useStore(); return <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: C.peach2, overflow: 'hidden' }}><Svg width={size} height={size} viewBox="-46 -72 84 84"><Nodes nodes={headNodes(look(skin, getMode(), figure ?? own))} /></Svg></View>; };
 
 const LEAF = ['M0 0C-4 -30 -2 -58 6 -86', 'M6 -86C-10 -98 -8 -118 6 -130C18 -116 20 -98 6 -86Z', 'M0 -48C-26 -48 -38 -64 -38 -82C-16 -82 -2 -70 0 -48Z', 'M0 -36C24 -36 38 -50 40 -70C16 -70 2 -58 0 -36Z', 'M-1 -14C-24 -12 -38 -24 -42 -42C-20 -44 -4 -34 -1 -14Z'];
 const Plant = ({ x, y, k }: { x: number; y: number; k: number }) => (
@@ -118,8 +120,8 @@ export const sceneHeight = (id: string, tall: number, low: number) => { const [,
 export function Scene({ form, tint, height: asked = 260, moving = true, side, bare, plant = true, children, radius = 36, time }: { /** Shows this moment of the rep instead of playing on its own. */ time?: number; form: string; tint: Tint; height?: number; moving?: boolean; side?: boolean; bare?: boolean; plant?: boolean; children?: ReactNode; radius?: number }) {
   // On a full-color screen the ground runs edge to edge and slides under the card below it.
   const under = bare ? 26 : 0; const height = asked + under;
-  const [w, setW] = useState(0); const { skin } = useStore(); const own = useRep(form, moving && time === undefined); const e = time === undefined ? own : movePhase(form, time);
-  const p = drawMove(form, e, look(skin)); const [bx, by, bw, bh] = moveBox(form); const hangs = isHang(form); const wide = bw > bh;
+  const [w, setW] = useState(0); const c = useLook(); const own = useRep(form, moving && time === undefined); const e = time === undefined ? own : movePhase(form, time);
+  const p = drawMove(form, e, c); const [bx, by, bw, bh] = moveBox(form); const hangs = isHang(form); const wide = bw > bh;
   const room = side && !wide ? w * 0.6 : w - 24; const k = Math.min(room / bw, (asked - (wide ? 60 : 22)) / bh); const floor = asked - (hangs ? 0 : wide ? 34 : 16);
   const left = side && !wide ? w - room - 4 + (room - bw * k) / 2 : (w - bw * k) / 2; const cx = left + (bw * k) / 2;
   const top = hangs ? 14 : floor - (by + bh) * k + by * k; const deep = `${tint}2` as keyof Palette; const hill = `${tint}3` as keyof Palette;
@@ -139,7 +141,7 @@ export function Scene({ form, tint, height: asked = 260, moving = true, side, ba
 
 /** The mistake on the left and the right way on the right, from the same view. */
 export function Versus({ id, wrong, right, width }: { id: string; wrong: (c: Look) => Node[]; right: number; width: number }) {
-  const { skin } = useStore(); const c = look(skin); const b = VIEW[id] ?? moveBox(id); const w = (width - 10) / 2; const h = Math.min(190, Math.max(96, (w * b[3]) / b[2]));
+  const c = useLook(); const b = VIEW[id] ?? moveBox(id); const w = (width - 10) / 2; const h = Math.min(190, Math.max(96, (w * b[3]) / b[2]));
   const cell = (nodes: Node[], good: boolean) => (
     <View accessible accessibilityLabel={tr(good ? 'Drawing: do this' : 'Drawing: not this')} style={{ width: w, borderRadius: 20, backgroundColor: good ? C.mint : C.peach, overflow: 'hidden' }}>
       <Svg width={w} height={h} viewBox={b.join(' ')}><Rect x={b[0]} y={-4} width={b[2]} height={14} fill={good ? C.mint3 : C.peach3} /><Nodes nodes={nodes} /></Svg>
@@ -158,7 +160,7 @@ const SPOT: Record<string, string> = { sag: 'Hip', pike: 'Hip', height: 'Hip', d
 
 /** Her own moment: the real picture when there is one, otherwise the figure acting it out. */
 export function StillView({ still, form, hot, width, height, tint = 'peach' }: { still: Still; form: FormId; hot?: string; width: number; height?: number; tint?: Tint }) {
-  const [gone, setGone] = useState(false); const { skin } = useStore(); const c = look(skin);
+  const [gone, setGone] = useState(false); const c = useLook();
   const photo = !!still.file && !gone; const natural = width / still.aspect;
   const drawn = photo ? null : fromStill(still, form, c);
   if (drawn) {

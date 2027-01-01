@@ -67,7 +67,13 @@ export const line = (d: string, stroke: string, sw: number): Node => ({ k: 'path
 export const fill = (d: string, f: string): Node => ({ k: 'path', d, fill: f });
 export const dot = (x: number, y: number, rx: number, ry: number, f: string, op?: number): Node => ({ k: 'ellipse', x, y, rx, ry, fill: f, op });
 
-export const headNodes = (c: Look): Node[] => [
+const manHead = (c: Look): Node[] => [
+  fill('M-9 2C-19 -8 -21 -28 -13 -39C-5 -49 11 -49 17 -39C19.5 -35 19 -31 19.5 -28C21.5 -25 25 -22 25 -19.8C25 -18.3 22 -17.8 21 -17.3C22.3 -16 22.3 -14.5 21.2 -13.5C22 -12 21.5 -10.5 20.5 -10C21.5 -4 18.5 0 12 0C6 0 1.5 -3.5 -1 -7L-2 3Z', c.skin),
+  fill('M18 -36C21 -46 13 -55 -1 -54C-15 -53 -23.5 -43 -22 -28C-21.5 -20 -19 -14 -15 -10C-11.5 -12 -9.5 -16 -9 -22C-8 -25 -5 -25 -4.5 -29C-3.5 -35 2 -37 8 -37.5C12 -38 15 -37.5 18 -36Z', c.hair),
+  line('M-14 -41C-9 -47 0 -49 9 -46', c.hair2, 2.2), dot(-2, -20, 3.8, 5.2, c.skin), line('M-2.5 -22.5C0 -22 0 -19 -1.5 -18', c.skin2, 1.3),
+  dot(15, -24, 1.9, 2.5, c.eye), line('M10.5 -30.5C12.5 -32 16 -32 18.2 -30.6', c.hair, 2.7), line('M20.5 -12.5C18.5 -11.8 17 -12 15.5 -12.8', '#B45A42', 1.6),
+];
+export const headNodes = (c: Look): Node[] => c.man ? manHead(c) : [
   dot(-21, -45, 11.5, 11.5, c.hair), line('M-28 -50C-26 -55 -19 -56 -15 -52', c.hair2, 2),
   fill('M-9 0C-19 -8 -21 -28 -13 -39C-5 -49 11 -49 17 -39C19.5 -35 19 -31 19.5 -28C21 -25 24 -22 24 -20C24 -18.5 21.5 -18 20.5 -17.5C22 -16 22 -14.5 20.8 -13.5C21.8 -12 21 -10.5 19.8 -10C20.5 -5 17 -1.5 11 -2C6 -2.5 2 -5 0 -8L-2 2Z', c.skin),
   fill('M16.5 -40C19 -44 12 -52 0 -51.5C-15 -51 -23 -40 -21.5 -26C-21 -17 -17 -9 -11 -5C-7 -8 -6 -13 -5.5 -18C-5 -25 1 -27 5 -32C8 -36 12 -38 16.5 -40Z', c.hair),
@@ -90,11 +96,14 @@ export function person(j: Joints, c: Look, o: Options = {}): Node[] {
   const nb = pt(-0.06, -1); const hd: P2 = [nb[0] + Math.sin(rad(turn)) * 17, nb[1] - Math.cos(rad(turn)) * 17];
   const leg = (k: P2, a: P2, f: string, sh: string | undefined, turnFoot: number, far: boolean): Node[] => {
     const m = (p: P2, w: number): W => [p[0], p[1], w];
+    // Shorts, so the knee and calf are bare.
+    if (c.man) return [...at(a[0], a[1], turnFoot, shoe(c, far)), ...limb([m(mix(H, k, 0.5), 35), m(mix(H, k, 0.82), 31), m(k, 28), m(mix(k, a, 0.3), 30), m(mix(k, a, 0.72), 19), m(mix(k, a, 0.93), 14.5)], far ? c.far : c.skin, far ? undefined : c.skin2, -1, 1), ...limb([m(pt(0.97, -3), 45), m(mix(H, k, 0.3), 45), m(mix(H, k, 0.62), 40)], f, sh, -1, 1)];
     return [...at(a[0], a[1], turnFoot, shoe(c, far)), ...limb([m(pt(0.97, -3), 46), m(mix(H, k, 0.35), 43), m(mix(H, k, 0.8), 30), m(k, 27), m(mix(k, a, 0.3), 28), m(mix(k, a, 0.72), 18), m(mix(k, a, 0.93), 14)], f, sh, -1, 1)];
   };
   const arm = (e: P2, w: P2, f: string, sh: string | undefined, far: boolean): Node[] => {
     const m = (p: P2, wd: number): W => [p[0], p[1], wd]; const a = (Math.atan2(w[1] - e[1], w[0] - e[0]) * 180) / Math.PI; const [x, y] = mix(e, w, 1.08);
-    const body = limb([m(pt(0.045, 1), 22), m(mix(S, e, 0.45), 20.5), m(e, 15.5), m(mix(e, w, 0.3), 16.5), m(mix(e, w, 0.95), 10.5)], f, sh, -1, 1);
+    const body = c.man ? [...limb([m(pt(0.045, 1), 25), m(mix(S, e, 0.45), 24), m(e, 17.5), m(mix(e, w, 0.3), 19), m(mix(e, w, 0.95), 12)], f, sh, -1, 1), ...limb([m(pt(0.05, 1), 28), m(mix(S, e, 0.3), 27.5)], far ? c.top2 : c.top, far ? undefined : c.top2, -1, 1)]
+      : limb([m(pt(0.045, 1), 22), m(mix(S, e, 0.45), 20.5), m(e, 15.5), m(mix(e, w, 0.3), 16.5), m(mix(e, w, 0.95), 10.5)], f, sh, -1, 1);
     if (o.hand === 'palm') return [...body, ...at(w[0], w[1], o.handTurn ?? a, palm(f))];
     return [...(o.bell && far ? at(x, y, 0, bell(c)) : []), ...body, ...at(x, y, a + 90, fist(f, c.skin2)), ...(o.bell && !far ? [...at(x, y, 0, bell(c)), ...at(x, y, a + 90, [line('M-8 -6H8M-8.5 -1.5H8.5M-8 3H7', f, 4.2)])] : [])];
   };
@@ -102,11 +111,11 @@ export function person(j: Joints, c: Look, o: Options = {}): Node[] {
   return [
     ...(j.elb2 && j.wri2 ? arm(j.elb2, j.wri2, c.far, undefined, true) : []),
     ...(j.kne2 && j.ank2 ? leg(j.kne2, j.ank2, c.legFar, undefined, o.foot2 ?? foot, true) : []),
-    ...limb([w3(pt(0.04), 21), w3(mix(pt(0.04), hd, 0.55), 16.5), w3(mix(pt(0.04), hd, 1.12), 17)], c.skin, c.skin2, 1),
+    ...limb(c.man ? [w3(pt(0.04), 25), w3(mix(pt(0.04), hd, 0.55), 20.5), w3(mix(pt(0.04), hd, 1.12), 20)] : [w3(pt(0.04), 21), w3(mix(pt(0.04), hd, 0.55), 16.5), w3(mix(pt(0.04), hd, 1.12), 17)], c.skin, c.skin2, 1),
     ...at(hd[0], hd[1], turn, headNodes(c)),
-    ...limb([w3(pt(0), 27), w3(pt(0.2, 3 + back * 0.3), 44), w3(pt(0.42, 2 + back * 0.7), 40), w3(pt(0.68, -1 + back), 34), w3(pt(0.88, -2 + back * 0.3), 42)], c.top, c.top2, -1),
+    ...limb(c.man ? [w3(pt(0), 31), w3(pt(0.2, 3 + back * 0.3), 50), w3(pt(0.42, 2 + back * 0.7), 47), w3(pt(0.68, back), 41), w3(pt(0.9, -1 + back * 0.3), 43)] : [w3(pt(0), 27), w3(pt(0.2, 3 + back * 0.3), 44), w3(pt(0.42, 2 + back * 0.7), 40), w3(pt(0.68, -1 + back), 34), w3(pt(0.88, -2 + back * 0.3), 42)], c.top, c.top2, -1),
     ...leg(j.kne, j.ank, c.leg, c.leg2, foot, false),
-    ...limb([w3(pt(0.7, -1 + back), 33.5), w3(pt(0.85, -2 + back * 0.3), 41), w3(pt(0.98, -3), 46)], c.leg, c.leg2, -1, 0, false),
+    ...limb(c.man ? [w3(pt(0.82, -1 + back * 0.5), 42.5), w3(pt(0.9, -2 + back * 0.3), 44), w3(pt(0.98, -3), 45)] : [w3(pt(0.7, -1 + back), 33.5), w3(pt(0.85, -2 + back * 0.3), 41), w3(pt(0.98, -3), 46)], c.leg, c.leg2, -1, 0, false),
     ...arm(j.elb, j.wri, c.skin, c.skin2, false),
   ];
 }
@@ -119,22 +128,23 @@ export function pullup(e: number, c: Look): Node[] {
   const arms = ([1, -1] as const).flatMap((s): Node[] => {
     const X = (x: number) => 130 + s * (x - 130); const S: P2 = [92, 108 + y]; const H: P2 = [62, 46]; const E = bend(S, H, 46, 63, backward);
     const m = (p: P2, w: number): W => [X(p[0]), p[1], w];
-    return [...limb([m(S, 25), m(mix(S, E, 0.45), 23), m(E, 16)], c.skin, c.skin2, s), ...limb([m(E, 16), m(mix(E, H, 0.33), 18.5), m(mix(E, H, 0.75), 13.5), m(H, 10.5)], c.skin, c.skin2, -s), ...at(X(62), 40, 0, fist(c.skin, c.skin2))];
+    const big = c.man ? 1.15 : 1;
+    return [...limb([m(S, 25 * big), m(mix(S, E, 0.45), 23 * big), m(E, 16 * big)], c.skin, c.skin2, s), ...(c.man ? limb([m([S[0] + 4, S[1] + 3], 32), m(mix(S, E, 0.34), 30)], c.top, c.top2, s) : []), ...limb([m(E, 16 * big), m(mix(E, H, 0.33), 18.5 * big), m(mix(E, H, 0.75), 13.5 * big), m(H, 10.5 * big)], c.skin, c.skin2, -s), ...at(X(62), 40, 0, fist(c.skin, c.skin2))];
   });
   return [
     { k: 'rect', x: -14, y: 34, w: 288, h: 11, r: 5.5, fill: c.metal }, { k: 'rect', x: -14, y: 35.5, w: 288, h: 3, r: 1.5, fill: c.metal3 },
     ...sh([
-      ...at(136, 352, 168, shoe(c, true)), ...limb([[146, 226, 50], [150, 262, 44], [147, 300, 31], [144, 326, 27], [134, 346, 20]], c.leg2),
-      ...at(118, 358, -168, shoe(c), -1), ...limb([[114, 226, 50], [110, 262, 45], [113, 302, 32], [116, 328, 28], [120, 350, 19]], c.leg, c.leg2, 1),
+      ...at(136, 352, 168, shoe(c, true)), ...limb([[146, 226, 50], [150, 262, 44], [147, 300, 31], [144, 326, 27], [134, 346, 20]], c.man ? c.skin2 : c.leg2), ...(c.man ? limb([[146, 226, 51], [149, 262, 48]], c.leg2) : []),
+      ...at(118, 358, -168, shoe(c), -1), ...limb([[114, 226, 50], [110, 262, 45], [113, 302, 32], [116, 328, 28], [120, 350, 19]], c.man ? c.skin : c.leg, c.man ? c.skin2 : c.leg2, 1), ...(c.man ? limb([[114, 226, 51], [110.5, 264, 49]], c.leg, c.leg2, 1) : []),
       fill('M94 202C86 220 84 243 95 253C107 262 123 258 130 247C137 258 153 262 165 253C176 243 174 220 166 202Z', c.leg), line('M130 222V244', c.leg2, 2.5),
-      fill('M119 66H141V96H119Z', c.skin2), fill(back, c.skin), line('M112 104C104 110 102 120 107 128M148 104C156 110 158 120 153 128', c.skin2, 2.5),
-      clip('M108 84C113 104 116 118 104 132C96 140 88 142 80 140V214H180V140C172 142 164 140 156 132C144 118 147 104 152 84H143C143 98 138 106 130 106C122 106 117 98 117 84Z', c.top), clip('M150 140C158 160 158 186 152 214H182V130Z', c.top2), line('M130 118V196', c.top2, 2.5),
+      fill('M119 66H141V96H119Z', c.skin2), ...(c.man ? [fill(back, c.top), clip('M150 96C160 130 160 180 150 214H190V90Z', c.top2), line('M130 112V198', c.top2, 2.5), fill('M117 82C120 94 140 94 143 82Z', c.skin2), line('M110 116C103 122 102 132 107 139M150 116C157 122 158 132 153 139', c.top2, 2.5)] : [fill(back, c.skin), line('M112 104C104 110 102 120 107 128M148 104C156 110 158 120 153 128', c.skin2, 2.5),
+      clip('M108 84C113 104 116 118 104 132C96 140 88 142 80 140V214H180V140C172 142 164 140 156 132C144 118 147 104 152 84H143C143 98 138 106 130 106C122 106 117 98 117 84Z', c.top), clip('M150 140C158 160 158 186 152 214H182V130Z', c.top2), line('M130 118V196', c.top2, 2.5)]),
       fill('M92 200C116 206 144 206 168 200L169 210C144 216 116 216 91 210Z', c.leg2),
     ]),
     ...arms,
     ...sh([
-      dot(108.5, 60, 4, 6, c.skin), dot(151.5, 60, 4, 6, c.skin), fill('M130 28C115 28 108 40 109 55C110 70 118 80 130 81C142 80 150 70 151 55C152 40 145 28 130 28Z', c.hair),
-      dot(130, 29, 12, 12, c.hair), line('M121 26C124 20 134 19 139 25M117 46C119 39 124 36 129 36', c.hair2, 2.2),
+      dot(108.5, 60, 4, 6, c.skin), dot(151.5, 60, 4, 6, c.skin), ...(c.man ? [fill('M110 50C110 74 120 82 130 82C140 82 150 74 150 50Z', c.skin2), fill('M130 27C115 27 108 39 109 53C109.5 62 112 68 117 71C125 74 135 74 143 71C148 68 150.5 62 151 53C152 39 145 27 130 27Z', c.hair), line('M118 44C120 37 126 34 132 34', c.hair2, 2.2)]
+        : [fill('M130 28C115 28 108 40 109 55C110 70 118 80 130 81C142 80 150 70 151 55C152 40 145 28 130 28Z', c.hair), dot(130, 29, 12, 12, c.hair), line('M121 26C124 20 134 19 139 25M117 46C119 39 124 36 129 36', c.hair2, 2.2)]),
     ]),
   ];
 }

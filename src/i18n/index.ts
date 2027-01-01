@@ -27,6 +27,7 @@ const TEMPLATES: [string, string][] = [
   ['Next: {n} sets of {x}, {y}', '接下来：{y}，{n} 组，{x}'], ['Next: {x}', '下一个：{x}'], ['Start {x}', '开始{x}'], ['Stop {x}?', '停止{x}？'], ['of {n} seconds', '目标 {n} 秒'], ['Your best: {x}', '你的最佳：{x}'], ['Best: {x}', '最佳：{x}'], ['{x} goal', '{x}目标'],
   ['Your goal is {n}', '你的目标是 {n} 次'], ['This week, work on your {x}', '本周重点改进：{x}'], ['{n} of {m}', '{n}/{m}'], ['Next step: {x}', '下一步：{x}'], ['{x} for {n} minutes', '{x} {n} 分钟'], ['Rest is over. {x}', '休息结束。{x}'], ['Rest is over', '休息结束'],
   ['More {x}', '增加{x}'], ['Less {x}', '减少{x}'], ['Add {x}', '添加{x}'], ['Use {x}', '改用{x}'],
+  ['Last backup: {x}', '上次备份：{x}'],
   // Food and weight
   ['{n} of {m} cal', '{n} / {m} 卡'], ['{n} cal', '{n} 卡'], ['{n} calories', '{n} 卡'], ['calories eaten, of about {n}', '卡（已摄入），目标约 {n} 卡'],
   ['For your height, I can plan for {n} to {x}', '按你的身高，我可以为 {n} 到 {x}的目标制定计划'], ['{x} is too soon to be safe', '{x}太早了，不够安全'], ['At the fastest pace I\'d recommend, you\'d get there around {x}', '按我建议的最快速度，大约在{x}达到'], ['Losing or gaining faster mostly costs you muscle and makes it harder to keep', '更快地减重或增重，多半会损失肌肉，也更难保持'],
@@ -75,7 +76,7 @@ const RULES: Rule[] = TEMPLATES.map(([en, cn]) => {
 /** Two letters together, or the "s" in "30s". */
 const english = /[A-Za-z]{2}|\d ?s\b/;
 /** Words that stay as they are in Chinese. */
-const KEEP = /Form Coach|iPhone|Safari|Anthropic|AI\b|Expo Go/g;
+const KEEP = /Form Coach|iPhone|Safari|Anthropic|AI\b|Expo Go|iCloud/g;
 
 function rule(t: string, loose: boolean): string | null {
   for (const { test, keys, out } of RULES) {

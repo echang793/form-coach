@@ -26,10 +26,14 @@ export const C = new Proxy(light, { get: (_, k) => PALETTES[mode][k as keyof Pal
 export type Skin = 'pale' | 'tan' | 'brown' | 'deep';
 const SKINS: Record<Skin, [string, string, string]> = { pale: ['#FADFB8', '#EBC593', '#DFB680'], tan: ['#E2AE7C', '#CB9160', '#BC8353'], brown: ['#C07C55', '#A5633F', '#99593A'], deep: ['#8A5438', '#6F4029', '#643923'] };
 export const SKIN_NAMES: Record<Skin, string> = { pale: 'Pale', tan: 'Tan', brown: 'Brown', deep: 'Deep' };
-export type Look = { skin: string; skin2: string; far: string; hair: string; hair2: string; top: string; top2: string; leg: string; leg2: string; legFar: string; shoe: string; shoeFar: string; sole: string; soleFar: string; eye: string; metal: string; metal2: string; metal3: string };
-export function look(skin: Skin, m: Mode = mode): Look {
+/** Both figures share every joint and movement. Only the build, hair and clothes differ. */
+export type FigureKind = 'woman' | 'man';
+export const FIGURE_NAMES: Record<FigureKind, string> = { woman: 'Woman', man: 'Man' };
+export type Look = { man: boolean; skin: string; skin2: string; far: string; hair: string; hair2: string; top: string; top2: string; leg: string; leg2: string; legFar: string; shoe: string; shoeFar: string; sole: string; soleFar: string; eye: string; metal: string; metal2: string; metal3: string };
+export function look(skin: Skin, m: Mode = mode, figure: FigureKind = 'woman'): Look {
   const [a, b, c] = SKINS[skin];
-  const base = { skin: a, skin2: b, far: c, top: '#FF7D5C', top2: '#E8613F', shoe: '#FFFFFF', shoeFar: '#DFE4F2', sole: '#FFB39C', soleFar: '#E89C86', eye: '#1D2440' };
+  const man = figure === 'man'; const shirt = !man ? {} : m === 'light' ? { top: '#12876F', top2: '#0D6E5A' } : { top: '#3CC7A6', top2: '#2BA488' };
+  const base = { man, skin: a, skin2: b, far: c, top: '#FF7D5C', top2: '#E8613F', shoe: '#FFFFFF', shoeFar: '#DFE4F2', sole: '#FFB39C', soleFar: '#E89C86', eye: '#1D2440', ...shirt };
   // On dark grounds her hair, leggings and weights are lighter, or they would disappear.
   return m === 'light'
     ? { ...base, hair: '#3B2723', hair2: '#5A3F38', leg: '#2F4B95', leg2: '#243A78', legFar: '#1F3268', metal: '#1D2440', metal2: '#3B4670', metal3: '#8F9BBD' }

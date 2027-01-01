@@ -24,10 +24,26 @@ export function removeFile(uri: string) {
   URL.revokeObjectURL(uri);
 }
 export function removeAllStills() { urls.forEach((u) => URL.revokeObjectURL(u)); urls.clear(); stills('readwrite', (s) => s.clear()).catch((e) => console.warn('Could not remove pictures', e)); }
-export async function exportBackup(text: string) {
+export const backsUpPictures = true;
+const asText = (b: Blob) => new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = () => no(r.error); r.readAsDataURL(b); });
+/** Every saved picture as text, so it fits in the backup file. */
+export async function readPictures(): Promise<Record<string, string>> {
+  const names = await stills('readonly', (s) => s.getAllKeys()); const blobs = await stills('readonly', (s) => s.getAll()); const out: Record<string, string> = {};
+  for (let i = 0; i < names.length; i++) if (blobs[i]) out[String(names[i])] = await asText(blobs[i] as Blob);
+  return out;
+}
+/** Swaps all pictures for the ones in a backup. It happens in one step, so a failure leaves the old ones in place. */
+export async function writePictures(all: Record<string, string>) {
+  const blobs = Object.entries(all).map(([name, data]) => { const [head, body] = data.split(','); const raw = atob(body); const bytes = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i); return [name, new Blob([bytes], { type: head.slice(5, head.indexOf(';')) })] as const; });
+  const d = await open();
+  await new Promise<void>((ok, no) => { const tx = d.transaction('stills', 'readwrite'); const s = tx.objectStore('stills'); s.clear(); blobs.forEach(([n, b]) => s.put(b, n)); tx.oncomplete = () => ok(); tx.onerror = () => no(tx.error); tx.onabort = () => no(tx.error); });
+  urls.forEach((u) => URL.revokeObjectURL(u)); urls.clear(); blobs.forEach(([n, b]) => urls.set(n, URL.createObjectURL(b)));
+}
+/** False when she closed the share sheet without choosing a place. The phone only allows sharing straight after a tap, so nothing may be awaited first. */
+export async function exportBackup(text: string): Promise<boolean> {
   const file = new File([text], `form-coach-backup-${new Date().toISOString().slice(0, 10)}.json`, { type: 'application/json' });
-  if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); } catch (e) { if (!(e instanceof DOMException && e.name === 'AbortError')) throw e; } return; }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); } catch (e) { if (!(e instanceof DOMException && e.name === 'AbortError')) throw e; return false; } return true; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); return true;
 }
 export function pickBackup(): Promise<string | null> {
   return new Promise((ok, no) => {

@@ -1,3 +1,4 @@
+import { backupDue, backupText, readBackup } from '../src/coach/backup';
 import { describe, expect, it } from 'vitest';
 import { reply } from '../src/coach/chat';
 import { feedback } from '../src/coach/feedback';
@@ -100,6 +101,19 @@ describe('coach chat', () => {
 });
 
 describe('backup', () => {
+  it('asks a week after the first record or the last backup, and never with nothing new', () => {
+    const day = 86400000; const t0 = Date.parse('2026-03-01T12:00:00Z'); const at = (n: number) => new Date(t0 + n * day).toISOString(); const w = (n: number) => ({ date: at(n), kg: 60 });
+    const s = (x: Partial<State>): State => ({ ...EMPTY, ...x });
+    expect(backupDue(EMPTY, t0)).toBe(false); expect(backupDue(s({ weights: [w(0)] }), t0 + 6 * day)).toBe(false); expect(backupDue(s({ weights: [w(0)] }), t0 + 7 * day)).toBe(true);
+    expect(backupDue(s({ weights: [w(0)], backupLater: at(7) }), t0 + 8 * day)).toBe(false); expect(backupDue(s({ weights: [w(0)], backupLater: at(7) }), t0 + 9 * day)).toBe(true);
+    expect(backupDue(s({ weights: [w(0), w(10)], lastBackup: at(9) }), t0 + 15 * day)).toBe(false); expect(backupDue(s({ weights: [w(0), w(10)], lastBackup: at(9) }), t0 + 16 * day)).toBe(true); expect(backupDue(s({ weights: [w(0)], lastBackup: at(9) }), t0 + 90 * day)).toBe(false);
+  });
+  it('carries pictures, drops the online code and ignores anything that is not a picture', () => {
+    const pic = 'data:image/jpeg;base64,AAAA'; const text = backupText({ ...EMPTY, online: { ...EMPTY.online, code: 'secret' } as State['online'] }, { 'a-0.jpg': pic }); expect(text).not.toContain('secret');
+    const r = readBackup(text); expect(r.pictures).toEqual({ 'a-0.jpg': pic }); expect('pictures' in r.state).toBe(false);
+    const bad = JSON.stringify({ ...JSON.parse(text), pictures: { 'x/../y': pic, 'b.jpg': 'data:text/html;base64,AAAA', 'c.jpg': 5 } }); expect(readBackup(bad).pictures).toEqual({});
+    const { pictures: _, ...old } = JSON.parse(text); expect(readBackup(JSON.stringify(old)).pictures).toEqual({}); expect(() => readBackup('{}')).toThrow();
+  });
   it('round trips', () => { const s = st({}, { workouts: [w(0, 1)], analyses: [check({}, 1)] }); expect(parseState(JSON.stringify(s))).toEqual(s); });
   it('rejects other files', () => { for (const t of ['{}', 'null', '[]', '{"v":2}', '{"v":1,"workouts":[{}],"analyses":[],"chat":[]}', 'hello']) expect(() => parseState(t)).toThrow(); });
 });

@@ -13,6 +13,7 @@ import { Btn, C, Card, Figure, Icon, IconBtn, Row, Scene, scrollToTop, T, Tint, 
 import { Mode } from '../ui/theme';
 import { Active } from './Active';
 import { Food, FoodCard } from './Food';
+import { BackupCard } from '../ui/Backup';
 import { emptyRoutine, RoutineEditor } from './Routines';
 
 export const amountOf = (id: string, n: number) => amountText(byId(id), n);
@@ -85,6 +86,7 @@ export function Today({ check, mode }: { check: (f: FormId) => void; mode: Mode 
         <View style={{ position: 'absolute', left: 18, bottom: 18 }}><Btn big label="Start" onPress={() => start(n)} style={{ paddingHorizontal: 40 }} /></View>
       </Scene>
       <T c={C.soft}>{n.note}</T>
+      <BackupCard />
       {s.body && <FoodCard open={() => setFood(true)} />}
       {n.items.length > 0 && <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ paddingHorizontal: 20, gap: 10 }}>
         {n.items.map((i, k) => (

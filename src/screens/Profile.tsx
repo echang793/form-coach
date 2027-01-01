@@ -4,14 +4,16 @@ import { Alert, Linking, Platform, Pressable, TextInput, View } from 'react-nati
 import { FORM_LIST } from '../engine/forms';
 import { FormId } from '../engine/types';
 import { byId, Equip } from '../coach/library';
-import { ACTIVITIES, AVOIDS, EMPTY, EQUIPS, GOALS, parseState, Profile as P } from '../coach/state';
+import { ACTIVITIES, AVOIDS, EMPTY, EQUIPS, GOALS, Profile as P } from '../coach/state';
 import { COACH_URL } from '../config';
 import { canRemind, syncReminders } from '../reminders';
-import { exportBackup, pickBackup, removeAllStills } from '../files';
+import { readBackup } from '../coach/backup';
+import { backsUpPictures, pickBackup, removeAllStills, writePictures } from '../files';
+import { LastBackup, SaveBackup } from '../ui/Backup';
 import { getState, update, useStore } from '../store';
 import { Btn, C, Card, Face, FONT, Pick, Row, Scene, scrollToTop, Step, T, Toggle, font } from '../ui/kit';
 import { notify } from '../notify';
-import { look, Skin, SKIN_NAMES } from '../ui/theme';
+import { FIGURE_NAMES, FigureKind, look, Skin, SKIN_NAMES } from '../ui/theme';
 import { Ask } from '../ui/Ask';
 import { Body, dayKey, trendKg } from '../coach/body';
 import { BodyFields, bodyReady, Draft, draftOf, emptyDraft, finished, GoalFields, minor } from './BodySetup';
@@ -108,9 +110,9 @@ export function Profile() {
       <Ask q="During workouts"><Card style={{ paddingVertical: 8 }}><Toggle label="Spoken cues" value={s.voice} onChange={(voice) => update((o) => ({ ...o, voice }))} /></Card></Ask>
       <Reminders />
       <OnlineCoach />
-      <Ask q="Your data" help="Your videos, pictures and history are stored only on this phone. Deleting the app deletes it, so save a backup now and then. Backups don't include pictures.">
-        <Btn kind="line" label="Save a backup" onPress={() => { exportBackup(JSON.stringify({ ...getState(), online: EMPTY.online })).catch(fail("The backup wasn't saved")); }} />
-        <Btn kind="line" label="Restore a backup" onPress={() => { pickBackup().then((t) => { if (!t) return; const next = parseState(t); confirm('Replace your current data?', 'Everything in the app now will be replaced by this backup.', 'Replace', () => { update(() => next); syncReminders(next.reminders).catch(fail("The reminders weren't set")); }); }).catch(fail("The backup wasn't restored")); }} />
+      <Ask q="Your data" help={backsUpPictures ? HELP : `${HELP} Backups don't include pictures.`}>
+        <SaveBackup /><LastBackup />
+        <Btn kind="line" label="Restore a backup" onPress={() => { const no = fail("The backup wasn't restored"); pickBackup().then((t) => { if (!t) return; const { state, pictures } = readBackup(t); confirm('Replace your current data?', 'Everything in the app now will be replaced by this backup.', 'Replace', () => { (Object.keys(pictures).length ? writePictures(pictures) : Promise.resolve()).then(() => { update(() => ({ ...state, lastBackup: new Date().toISOString(), backupLater: null })); syncReminders(state.reminders).catch(fail("The reminders weren't set")); }).catch(no); }); }).catch(no); }} />
         <Btn kind="danger" label="Delete everything" onPress={() => confirm('Delete everything?', 'This removes your profile, workouts, form checks, food log, weight and pictures. It cannot be undone.', 'Delete', () => { try { removeAllStills(); } catch (e) { fail("The pictures weren't deleted")(e); return; } syncReminders(null).catch(fail("The reminders weren't cleared")); update((o) => ({ ...EMPTY, lang: o.lang })); })} />
       </Ask>
       {Platform.OS !== 'web' && <Btn kind="text" label="iPhone settings" onPress={() => { void Linking.openSettings(); }} />}
@@ -118,6 +120,7 @@ export function Profile() {
   );
 }
 
+const HELP = 'Your videos, pictures and history are stored only on this phone. Deleting the app deletes them, so save a backup to iCloud Drive every week. Use it to move to a new phone too.';
 const DAYS = { '0': 'Mon', '1': 'Tue', '2': 'Wed', '3': 'Thu', '4': 'Fri', '5': 'Sat', '6': 'Sun' } as const;
 const time = (m: number) => new Date(2000, 0, 1, Math.floor(m / 60), m % 60).toLocaleTimeString(getLang() === 'zh' ? 'zh-CN' : undefined, { hour: 'numeric', minute: '2-digit' });
 function Reminders() {
@@ -152,7 +155,8 @@ function Appearance() {
 function LookPicker() {
   const s = useStore();
   return (
-    <Ask q="Your figure">
+    <Ask q="Your figure" help="It shows you every exercise.">
+      <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 12 }}>{(Object.keys(FIGURE_NAMES) as FigureKind[]).map((k) => { const on = s.figure === k; return <Pressable key={k} accessibilityRole="radio" accessibilityLabel={tr(FIGURE_NAMES[k])} accessibilityState={{ checked: on }} aria-checked={on} onPress={() => update((o) => ({ ...o, figure: k }))} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingLeft: 8, paddingRight: 20, borderRadius: 36, borderWidth: 3, borderColor: on ? C.primary : 'transparent', backgroundColor: C.card }}><Face size={52} figure={k} /><T b>{FIGURE_NAMES[k]}</T></Pressable>; })}</View>
       <View style={{ flexDirection: 'row', gap: 10 }}>{(Object.keys(SKIN_NAMES) as Skin[]).map((k) => <Pressable key={k} accessibilityRole="radio" accessibilityLabel={tr(`${SKIN_NAMES[k]} skin`)} accessibilityState={{ checked: s.skin === k }} aria-checked={s.skin === k} onPress={() => update((o) => ({ ...o, skin: k }))} style={{ width: 52, height: 52, borderRadius: 26, borderWidth: 4, borderColor: s.skin === k ? C.primary : 'transparent', padding: 3 }}><View style={{ flex: 1, borderRadius: 20, backgroundColor: look(k).skin }} /></Pressable>)}</View>
     </Ask>
   );

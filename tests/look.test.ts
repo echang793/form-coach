@@ -1,3 +1,7 @@
+import { LIBRARY as LIB0 } from '../src/coach/library';
+import { EMPTY, parseState } from '../src/coach/state';
+import { probe as probe0 } from '../src/ui/figure';
+import { drawMove as draw0, movePhase as phase0, repSeconds as secs0 } from '../src/ui/moves';
 import { describe, expect, it } from 'vitest';
 import { analyzeClip } from '../src/engine/analyze';
 import { FORM_LIST } from '../src/engine/forms';
@@ -18,7 +22,7 @@ describe.each(['light', 'dark'] as Mode[])('%s mode is readable', (m) => {
     for (const [a, b] of [['onPrimary', 'primary'], ['onGood', 'good'], ['primary', 'bg'], ['primary', 'card'], ['primary', 'sky'], ['primary', 'butter'], ['primary', 'mint'], ['primary', 'lilac'], ['good', 'mint'], ['good', 'card'], ['fix', 'card'], ['fix', 'bg'], ['fix', 'fixWash'], ['violet', 'lilac']] as const) expect(ratio(p[a], p[b]), `${a} on ${b}`).toBeGreaterThan(4.5);
   });
   it('the figure stands out from every scene', () => {
-    for (const skin of Object.keys(SKIN_NAMES) as Skin[]) { const l = look(skin, m); for (const g of ['sky', 'sky2', 'mint', 'mint2', 'lilac', 'lilac2', 'peach', 'butter'] as const) expect(ratio(l.leg, p[g]), `leggings on ${g}`).toBeGreaterThan(1.9); }
+    for (const skin of Object.keys(SKIN_NAMES) as Skin[]) { for (const fig of ['woman', 'man'] as const) { const l = look(skin, m, fig); for (const g of ['sky', 'sky2', 'mint', 'mint2', 'lilac', 'lilac2', 'peach', 'butter'] as const) expect(ratio(l.leg, p[g]), `leggings on ${g}`).toBeGreaterThan(1.9); } }
   });
 });
 
@@ -36,4 +40,12 @@ describe('figure', () => {
       const d = fromStill(r.stills[0], f, c); expect(d, `${f} ${yaw}`).not.toBeNull(); expect(JSON.stringify(d!.nodes)).not.toMatch(/NaN/);
     }
   });
+});
+
+describe('the two figures', () => {
+  it('move through exactly the same joints in every exercise', () => {
+    const her = look('pale', 'light', 'woman'); const him = look('pale', 'light', 'man');
+    for (const e of LIB0) for (let t = 0; t < secs0(e.id); t += 0.2) { const at = phase0(e.id, t); probe0.joints = null; draw0(e.id, at, her); const a = JSON.stringify(probe0.joints); probe0.joints = null; draw0(e.id, at, him); expect(JSON.stringify(probe0.joints), e.id).toBe(a); }
+  });
+  it('the choice is saved, and older data keeps the woman', () => { expect(parseState(JSON.stringify({ ...EMPTY, figure: 'man' })).figure).toBe('man'); const { figure: _, ...old } = EMPTY; expect(parseState(JSON.stringify(old)).figure).toBe('woman'); });
 });
