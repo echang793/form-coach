@@ -21,6 +21,8 @@ export const MOVES: Record<1 | 2 | 3, string> = { 1: 'Mostly sitting', 2: 'On my
 const MOVE_FACTOR = { 1: 1.3, 2: 1.45, 3: 1.6 } as const;
 /** How hard each activity is compared with resting, from the Compendium of Physical Activities. */
 const MET = { strength: 3.5, cardio: 5, Running: 7, Yoga: 2.5, Pilates: 3 } as const;
+/** Ready-made stretching sessions, which use much less energy than lifting. */
+const GENTLE = ['Full-body stretch', 'Desk break', 'Before bed'];
 export const MIN_AGE = 18;
 
 export const dayKey = (d: Date | string | number) => { const x = new Date(d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
@@ -37,7 +39,7 @@ export const age = (b: Pick<Body, 'born'>, now = new Date()) => now.getFullYear(
 export const resting = (b: Body, kg: number, now = new Date()) => 10 * kg + 6.25 * b.cm - 5 * age(b, now) + (b.sex === 'm' ? 5 : -161);
 /** Extra energy from a workout, on top of what resting would have used. */
 export const workoutKcal = (w: Pick<Workout, 'title' | 'kind' | 'minutes'>, kg: number) => {
-  const met = w.kind === 'activity' ? MET[w.title as 'Running'] ?? MET.Pilates : w.title === 'Conditioning' ? MET.cardio : MET.strength;
+  const met = GENTLE.includes(w.title) ? 2.3 : w.kind === 'activity' ? MET[w.title as 'Running'] ?? MET.Pilates : ['Conditioning', 'Quiet cardio', 'Fast cardio'].includes(w.title) ? MET.cardio : MET.strength;
   return Math.round(((met - 1) * kg * Math.min(w.minutes ?? 30, 240)) / 60);
 };
 /** An average day, with her planned workouts spread across the week. */

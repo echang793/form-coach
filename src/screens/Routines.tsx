@@ -9,7 +9,7 @@ import { Btn, C, Card, FONT, Row, scrollToTop, Step, T, font } from '../ui/kit';
 import { Thumb } from './Today';
 import { confirm } from './Profile';
 
-const GROUPS: [string, Pattern[]][] = [['Pull', ['pull']], ['Push', ['push']], ['Legs and glutes', ['squat', 'lunge', 'hinge', 'glute']], ['Abs', ['core']], ['Arms and shoulders', ['arms', 'overhead']], ['Combos', ['complex']], ['Warm-up and cardio', ['mobility', 'cardio']]];
+export const GROUPS: [string, Pattern[]][] = [['Pull', ['pull']], ['Push', ['push']], ['Legs and glutes', ['squat', 'lunge', 'hinge', 'glute', 'calf']], ['Abs', ['core']], ['Arms and shoulders', ['arms', 'triceps', 'overhead']], ['Combos', ['complex']], ['Stretches', ['mobility']], ['Cardio', ['cardio']]];
 export const emptyRoutine = (): Routine => ({ id: newId(), name: '', items: [] });
 
 export function RoutineEditor({ start, onClose }: { start: Routine; onClose: () => void }) {

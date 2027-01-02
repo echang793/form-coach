@@ -41,7 +41,7 @@ export function focusFor(s: State, ex: Exercise): { cue: string; date: string } 
 export function restSeconds(ex: Exercise, goal: Profile['goal']): number {
   if (ex.pattern === 'mobility') return 0;
   if (ex.pattern === 'cardio') return 30;
-  if (ex.pattern === 'core' || ex.pattern === 'arms') return 60;
+  if (ex.pattern === 'core' || ['arms', 'triceps', 'calf'].includes(ex.pattern)) return 60;
   return goal === 'strength' || ex.pattern === 'complex' || ex.form === 'pullup' ? 120 : 90;
 }
 

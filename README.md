@@ -60,6 +60,7 @@ Tested: the measurement math, rep counting, planner, coach replies, backup forma
 ## Features
 
 - Form checks from one clip for 16 exercises: plank, side plank, wall sit, pull-up, leg raise, curl, push-up combo, squat, lunge, push-up, glute bridge, hip thrust, Romanian deadlift, overhead press, lateral raise and dumbbell row
+- 83 exercises with animated lessons (`src/coach/library.ts`), 11 ready-made workouts (`src/coach/ready.ts`) and a searchable exercise library. Abs, stretches and cardio take turns in the plan. Lifts stay the same so they can get heavier
 - Guided workout with rest and plank timers, spoken cues, goals, personal bests and history
 - Pull-up plan: hang, lower slowly, pull with help, full pull-ups. Moves up after two good workouts (`src/coach/pullups.ts`)
 - Her own workouts, which don't move the app's plan along
@@ -87,7 +88,7 @@ Technique was checked against:
 - Sweat and Tom's Guide write-ups of the man maker, for the combo
 - O2 Fitness and Motra guides for the captain's chair raise (general fitness sites, not a certifying body)
 
-The remaining exercises follow common coaching practice and have not been checked against a named source. No trainer has reviewed the app.
+The remaining exercises follow common coaching practice and have not been checked against a named source. No trainer has reviewed the app. For the exercises added in January 2027, the kickback, overhead triceps extension, bird dog and bench press were compared with the ACE exercise library.
 
 ## Chinese
 
@@ -98,6 +99,8 @@ The app is written, saved and tested in English. `src/i18n` turns it into Simpli
 This part is optional and off unless it is chosen in setup or Profile. `src/coach/body.ts` has the maths: Mifflin-St Jeor for resting use, a quarter of daily use as the largest cut, at most 1% of body weight or 2 lb a week, never under 1,200 (women) or 1,500 (men) calories a day, and goal weights from BMI 18.5 to 30. It is not offered under 18 or after a yes to the health question, and it stops asking for less when logged eating is far too low or weight falls too fast.
 
 `src/food` reads meals typed in English or Chinese. Calories come from USDA FoodData Central (survey foods, 2024, public domain). Entries marked `est` are not in that list and use typical values. Photos are matched on the phone by Google's AIY food model (Apache 2.0, `public/pose/food.tflite`). It can only suggest a dish. On a sample of Food-101 photos it was confident about roughly a third of them, and about five in six of those were right.
+
+Meal plans (`src/coach/mealplan.ts`) combine recipes from `src/food/recipes.json` to land near the calorie target and protein goal. `src/food/limits.ts` lists which foods hold pork, dairy, nuts and so on, and `tests/meals.test.ts` checks that no plan or idea includes something the person leaves out. The lists were written by hand. They are for preferences and a first filter, not a guarantee for allergies, and the app says so. Recipe cooking temperatures follow USDA's safe minimums. Shopping list weights for dry and raw food are estimates.
 
 ## Backups
 

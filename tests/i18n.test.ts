@@ -1,5 +1,5 @@
 // @ts-expect-error The app itself has no Node types.
-import { readFileSync, readdirSync } from 'fs';
+import { readFileSync, readdirSync, writeFileSync } from 'fs';
 import ts from 'typescript';
 import { afterEach, describe, expect, it } from 'vitest';
 import { safety, reply } from '../src/coach/chat';
@@ -33,13 +33,14 @@ describe('Chinese covers the whole app', () => {
     clean(STEPS.flatMap((s) => [STEP_INFO[s].name, STEP_INFO[s].what, `Goal: ${STEP_INFO[s].goal}, in two workouts.`]));
   });
   it('every fixed phrase on the screens', () => {
-    const found = new Set<string>(); const files = ['App.tsx', 'src/ui/kit.tsx', 'src/ui/Install.tsx', 'src/ui/Backup.tsx', 'src/ui/inputs.tsx', 'src/coach/body.ts', 'src/food/photo.web.ts', ...readdirSync('src/screens').map((f: string) => `src/screens/${f}`), 'src/capture.ts', 'src/video.ts', 'src/store.ts', 'src/coach/state.ts', 'src/coach/chat.ts', 'src/coach/pullups.ts', 'src/coach/planner.ts', 'src/engine/analyze.ts', 'src/ui/Share.tsx', 'src/ui/card.web.ts', 'modules/pose-analyzer/index.web.ts'];
+    const found = new Set<string>(); const files = ['App.tsx', 'src/ui/kit.tsx', 'src/ui/Install.tsx', 'src/ui/Backup.tsx', 'src/ui/inputs.tsx', 'src/coach/body.ts', 'src/food/photo.web.ts', ...readdirSync('src/screens').map((f: string) => `src/screens/${f}`), 'src/capture.ts', 'src/video.ts', 'src/store.ts', 'src/coach/state.ts', 'src/coach/ready.ts', 'src/coach/mealplan.ts', 'src/food/limits.ts', 'src/coach/chat.ts', 'src/coach/pullups.ts', 'src/coach/planner.ts', 'src/engine/analyze.ts', 'src/ui/Share.tsx', 'src/ui/card.web.ts', 'modules/pose-analyzer/index.web.ts'];
     for (const f of files) {
       const s = ts.createSourceFile(f, readFileSync(f, 'utf8'), ts.ScriptTarget.Latest, true, f.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
       const visit = (n: ts.Node) => { if (ts.isImportDeclaration(n) || ts.isCallExpression(n) && /^console\./.test(n.expression.getText())) return; if (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) { const t = n.text.trim(); if (/^[A-Z][a-z']+( |$)/.test(t) && /[a-z]{2}/.test(t) && !/Content-Type|^(Hip|Kne|Ank|Sho|Elb|Wri|English|More|Less)$/.test(t)) found.add(t); } if (ts.isJsxText(n) && ts.isJsxElement(n.parent) && n.parent.children.length === 1) { const t = n.text.replace(/\s+/g, ' ').trim(); if (/[A-Za-z]{2}/.test(t)) found.add(t); } ts.forEachChild(n, visit); };
       visit(s);
     }
     expect(found.size).toBeGreaterThan(250);
+    if (process.env.MISS) writeFileSync('/tmp/miss2.json', JSON.stringify([...found].filter((t) => problem(t))));
     clean([...found].filter((t) => !['Language 语言', 'That felt easy last time', 'Two good sessions'].includes(t)));
   });
   it('plans, reasons and notes for many people over many weeks', () => {

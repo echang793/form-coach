@@ -2,7 +2,7 @@ import { tr } from '../i18n';
 import { ReactNode, useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { amountText, byId } from '../coach/library';
-import { todaySession, routineSession, Session } from '../coach/planner';
+import { todaySession, Session } from '../coach/planner';
 import { STEP_INFO } from '../coach/pullups';
 import { recap } from '../coach/recap';
 import { Best, newBests, showBest, thisWeek } from '../coach/records';
@@ -19,6 +19,8 @@ import { Active } from './Active';
 import { FoodCard } from './Food';
 import { BackupCard } from '../ui/Backup';
 import { emptyRoutine, RoutineEditor } from './Routines';
+import { More } from './More';
+import { isEasy } from '../coach/ready';
 
 export const amountOf = (id: string, n: number) => amountText(byId(id), n);
 export const Picture = ({ id, width, height }: { id: string; width: number; height: number }) => <Figure form={id} width={width} height={height} />;
@@ -57,29 +59,11 @@ export function Today({ check, mode, food, coach }: { check: (f: FormId) => void
   const start = (n: Session) => update((o) => ({
     ...o, draft: {
       id: newId(), date: new Date().toISOString(), title: n.title, kind: n.kind, slot: n.slot, minutes: n.kind === 'activity' ? n.minutes : undefined, startedAt: Date.now(), step: 0, ...(n.light ? { light: true as const } : {}),
-      ...(n.items.length ? { warm: { ids: warmUp(o, n.items.map((i) => i.ex), n.minutes > 0 && n.minutes <= 15), at: 0, from: null } } : {}),
+      ...(n.items.length && !isEasy(n.title) ? { warm: { ids: warmUp(o, n.items.map((i) => i.ex), n.minutes > 0 && n.minutes <= 15), at: 0, from: null } } : {}),
       exercises: n.items.map((i) => ({ id: i.ex.id, effort: null, sets: Array.from({ length: i.sets }, () => ({ reps: i.reps, weight: i.weight, done: false })) })),
     },
   }));
-  if (mine) return (
-    <View style={{ gap: 16 }}>
-      <T s="title">My workouts</T>
-      {!s.routines.length && <><Scene form="squat" tint="lilac" height={250} /><T s="lead">Have a routine you already like? Build it here and start it any time.</T></>}
-      {s.routines.map((r, k) => {
-        const own = routineSession(s, r);
-        return (
-          <Card key={r.id}>
-            <Row><T raw={r.name !== 'My workout'} s="head" style={{ flex: 1 }}>{r.name}</T><Btn kind="text" label="Edit" onPress={() => setEditing(r)} /></Row>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{r.items.map((i, n) => <Thumb key={i.id} id={i.id} tint={TINTS[(n + k) % 5]} />)}</View>
-            <T c={C.soft}>{r.items.map((i) => byId(i.id)?.name).filter(Boolean).join(', ')}</T>
-            <Btn label={own.items.length ? `Start ${r.name}` : 'Nothing here fits right now'} disabled={!own.items.length} onPress={() => { setMine(false); start(own); }} />
-          </Card>
-        );
-      })}
-      <Btn kind={s.routines.length ? 'line' : 'main'} label="Build a workout" onPress={() => setEditing(emptyRoutine())} />
-      <Btn kind="text" label="Back to today's workout" onPress={() => setMine(false)} />
-    </View>
-  );
+  if (mine) return <More back={() => setMine(false)} edit={setEditing} check={check} start={(x) => { setMine(false); start(x); }} />;
   const whys = n.items.filter((i) => i.why);
   const hero = n.items[0]?.ex.id ?? HERO[n.activity ?? 'yoga'];
   return (
@@ -110,7 +94,7 @@ export function Today({ check, mode, food, coach }: { check: (f: FormId) => void
           </View>
         ))}
       </ScrollView>}
-      <Btn kind="line" label="Do my own workout instead" onPress={() => setMine(true)} />
+      <Btn kind="line" label="More workouts and exercises" onPress={() => setMine(true)} />
       {s.body && <Btn kind="line" label="Ask your coach" onPress={coach} />}
       <LastWeek />
       {whys.length > 0 && <Card><T s="head">Why this workout</T>{whys.map((i) => <T key={i.ex.id} c={C.soft}><T b>{i.ex.name}. </T>{i.why}</T>)}</Card>}

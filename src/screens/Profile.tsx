@@ -15,7 +15,9 @@ import { Btn, C, Card, Face, FONT, Icon, IconBtn, Pick, Row, Scene, scrollToTop,
 import { confirm, notify } from '../notify';
 import { FIGURE_NAMES, FigureKind, look, Skin, SKIN_NAMES } from '../ui/theme';
 import { Ask } from '../ui/Ask';
+import { FoodLimits } from './MealPlan';
 import { shortDate, weightText } from '../ui/inputs';
+import { keepSuited } from '../coach/mealplan';
 import { Body, dayKey, trendKg } from '../coach/body';
 import { BodyFields, bodyReady, Draft, draftOf, emptyDraft, finished, GoalFields, minor } from './BodySetup';
 
@@ -82,7 +84,7 @@ function WeightPlan() {
   if (!d) return (
     <View style={{ gap: 12 }}><T c={C.soft}>{s.body ? 'You have a weight goal and a food log.' : 'Off. You only see workouts and form checks.'}</T>
       <Btn kind="line" label={s.body ? 'Change my weight goal' : 'Set up a weight goal'} onPress={() => { setD(s.body ? draftOf(s.body, Math.round(trendKg(s) * 10) / 10) : emptyDraft()); setPage(1); }} />
-      {s.body && <Btn kind="text" label="Turn off food and weight" onPress={() => confirm('Turn off food and weight?', 'Your goal, weigh-ins and food log are deleted. Workouts and form checks stay.', 'Turn off', () => { update((o) => ({ ...o, body: null, weights: [], measures: [], meals: [], favorites: [], closed: [] })); forgetCopies(); })} />}
+      {s.body && <Btn kind="text" label="Turn off food and weight" onPress={() => confirm('Turn off food and weight?', 'Your goal, weigh-ins and food log are deleted. Workouts and form checks stay.', 'Turn off', () => { update((o) => ({ ...o, body: null, weights: [], measures: [], meals: [], favorites: [], noFood: null, mealPlan: {}, bought: [], myFoods: [], closed: [] })); forgetCopies(); })} />}
     </View>);
   const plain = minor(d) || d.care === 'yes'; const body = plain ? null : finished(d, p);
   const save = () => { update((o) => ({ ...o, body: body!, weights: [...o.weights.filter((w) => w.date !== dayKey(new Date())), { date: dayKey(new Date()), kg: body!.startKg }] })); setD(null); };
@@ -127,7 +129,7 @@ export function Profile() {
 function PartView({ part }: { part: Part }) {
   const s = useStore(); const e: Edit = { p: s.profile!, set: (profile) => update((o) => ({ ...o, profile })) }; const paused = Object.keys(s.paused);
   if (part === 'plan') return <><GoalPart {...e} /><TimePart {...e} /><EnjoysPart {...e} /></>;
-  if (part === 'food') return <WeightPlan />;
+  if (part === 'food') return <><WeightPlan />{s.body && <FoodLimits value={s.noFood ?? []} onChange={(noFood) => update((o) => ({ ...o, noFood, mealPlan: keepSuited(o.mealPlan, noFood) }))} />}</>;
   if (part === 'reminders') return <Reminders />;
   if (part === 'exercises') return <>
     {paused.length > 0 && <Ask q="Paused because they hurt" help="Bring one back only when you feel ready.">{paused.map((id) => <Btn key={id} kind="line" label={`Bring back ${byId(id)?.name.toLowerCase()}`} onPress={() => update((o) => { const next = { ...o.paused }; delete next[id]; return { ...o, paused: next }; })} />)}</Ask>}

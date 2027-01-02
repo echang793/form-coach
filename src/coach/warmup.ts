@@ -10,7 +10,7 @@ export function warmUp(s: State, items: Exercise[], short = false): string[] {
   const has = (...p: Pattern[]) => items.some((i) => p.includes(i.pattern)); const used = items.map((i) => i.id);
   const can = (id: string) => { const e = byId(id)!; return !used.includes(id) && allowed(e, s); };
   const one = (...ids: string[]) => ids.filter(can).slice(0, 1);
-  const legs = has('squat', 'lunge', 'glute', 'complex'); const arms = has('push', 'pull', 'overhead', 'arms', 'complex'); const hinge = has('hinge', 'glute', 'complex');
+  const legs = has('squat', 'lunge', 'glute', 'calf', 'complex'); const arms = has('push', 'pull', 'overhead', 'arms', 'triceps', 'complex'); const hinge = has('hinge', 'glute', 'complex');
   const order = [
     ...one('fast-march', 'step-jack', 'side-steps'),
     ...(legs ? one('bw-squat', 'box-squat', 'ankle-rock') : []), ...(arms ? one('arm-circles', 'towel-row') : []),

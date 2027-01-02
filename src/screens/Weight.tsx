@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import Svg, { Circle, Line, Path } from 'react-native-svg';
-import { addDays, Body, currentPlan, dayKey, daysBetween, Plan, targetFor, trendKg, week, Weigh } from '../coach/body';
+import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
+import { proteinIn } from '../food';
+import { portions } from '../food/limits';
+import { addDays, Body, currentPlan, dayKey, daysBetween, fromKey, Plan, proteinGoal, targetFor, trendKg, week, Weigh } from '../coach/body';
 import { tr } from '../i18n';
 import { change, due, EVERY, fits, fromLength, hiddenProgress, lengthText, Measure, SAME, toLength } from '../coach/measure';
 import { update, useStore } from '../store';
@@ -22,6 +24,21 @@ function Chart({ b, plan, weights, width }: { b: Body; plan: Plan; weights: Weig
       {all.length > 1 && <Path d={all.map((w, i) => `${i ? 'L' : 'M'}${x(w.date).toFixed(1)} ${y(w.kg).toFixed(1)}`).join('')} stroke={C.primary} strokeWidth={3} fill="none" />}
       {all.map((w) => <Circle key={w.date} cx={x(w.date)} cy={y(w.kg)} r={w === all[all.length - 1] ? 7 : 4} fill={w === all[all.length - 1] ? C.coral : C.primary} />)}
     </Svg></View>
+  );
+}
+/** Each day's food as a bar next to the target, with the two habits that matter most. */
+function FoodWeek() {
+  const s = useStore(); const { target } = targetFor(s); const goal = proteinGoal(s.body!, trendKg(s)); const h = 130;
+  const days = week(s).days.map((k) => { const items = s.meals.filter((m) => dayKey(m.date) === k).flatMap((m) => m.items); return { k, kcal: items.reduce((n, a) => n + a.kcal, 0), protein: items.reduce((n, a) => n + (proteinIn(a) ?? 0), 0), fruit: portions(items), full: s.closed.includes(k) }; });
+  const top = Math.max(target * 1.25, ...days.map((d) => d.kcal)); const full = days.filter((d) => d.full && d.kcal > 0); const y = (v: number) => h - (v / top) * h;
+  return (
+    <View style={{ gap: 10 }}>
+      <View accessible accessibilityLabel={tr('Chart of the calories you ate each day')}><Fit>{(width) => { const step = width / 7; const bar = Math.min(34, step * 0.62); return (
+        <View><Svg width={width} height={h}>{days.map((d, i) => d.kcal > 0 && <Rect key={d.k} x={i * step + (step - bar) / 2} y={y(d.kcal)} width={bar} height={h - y(d.kcal) + 8} rx={8} fill={d.full ? C.primary : C.sky2} />)}<Line x1={0} x2={width} y1={y(target)} y2={y(target)} stroke={C.coral} strokeWidth={2.5} strokeDasharray="2 7" strokeLinecap="round" /></Svg>
+          <View style={{ flexDirection: 'row' }}>{days.map((d) => <T key={d.k} raw s="small" c={C.soft} style={{ width: step, textAlign: 'center' }}>{String(fromKey(d.k).getDate())}</T>)}</View></View>); }}</Fit></View>
+      <T s="small" c={C.soft}>The dotted line is your target. Darker bars are days you finished logging.</T>
+      {full.length > 0 && <><T>Protein goal reached on {full.filter((d) => d.protein >= goal * 0.9).length} of {full.length} finished days.</T><T>About {Math.round(full.reduce((n, d) => n + d.fruit, 0) / full.length)} portions of fruit and vegetables a day. Aim for 5.</T></>}
+    </View>
   );
 }
 /** Waist and hips, every two weeks at most. A tape shows change that a scale hides. */
@@ -65,7 +82,7 @@ export function WeightView() {
       {!plan.onTime && !!plan.finish && <Card tint="butter"><T b>Your date has moved.</T><T>At a safe pace you'd now get there around {longDate(plan.finish)}, not {longDate(plan.asked)}.</T><Btn kind="line" label="Move my date" onPress={() => update((o) => ({ ...o, body: { ...o.body!, goalDate: plan.finish } }))} /></Card>}
       <Card><WeighIn units={p.units} /></Card>
       {!care && <Tape />}
-      <Card><T s="head">Last 7 days</T><T>You logged food on {w.logged} of 7 days.</T><T c={C.soft}>{w.average === null ? "Mark a day as finished in your food log, and I'll show your average here." : `On days you finished, you ate about ${num(w.average)} calories on average.`}</T></Card>
+      <Card><T s="head">Last 7 days</T><T>You logged food on {w.logged} of 7 days.</T>{w.logged > 0 && <FoodWeek />}<T c={C.soft}>{w.average === null ? "Mark a day as finished in your food log, and I'll show your average here." : `On days you finished, you ate about ${num(w.average)} calories on average.`}</T></Card>
       {plan.points.length > 1 && <Stages b={b} p={p} plan={plan} fold />}
       {list.length > 0 && <Card><T s="head">Weigh-ins</T>{list.slice(0, all ? undefined : 6).map((x) => <Row key={x.date}><T>{shortDate(x.date)}</T><T b style={{ flex: 1, textAlign: 'right' }}>{weightText(x.kg, p.units, 10)}</T><Btn kind="text" label="Delete" onPress={() => update((o) => ({ ...o, weights: o.weights.filter((y) => y.date !== x.date) }))} /></Row>)}{list.length > 6 && !all && <Btn kind="text" label="Show all" onPress={() => setAll(true)} />}</Card>}
     </View>

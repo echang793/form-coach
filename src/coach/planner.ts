@@ -30,7 +30,7 @@ const PATTERNS: Record<Kind, Pattern[]> = {
 };
 /** The library version of each main exercise, and the order they belong in: hardest while fresh, abs last. */
 const MAIN: [FormId, string][] = [['complex', 'complex'], ['pullup', 'pullup'], ['db-row', 'db-row'], ['squat', 'bw-squat'], ['wall-sit', 'wall-sit'], ['lunge', 'reverse-lunge'], ['rdl', 'rdl'], ['pushup', 'pushup'], ['hip-thrust', 'hip-thrust'], ['bridge', 'glute-bridge'], ['db-press', 'db-press'], ['lateral-raise', 'lateral-raise'], ['curl', 'curl'], ['kneeRaise', 'knee-raise'], ['plank', 'plank'], ['side-plank', 'side-plank']];
-const ORDER: Pattern[] = ['complex', 'pull', 'squat', 'lunge', 'hinge', 'push', 'glute', 'overhead', 'arms', 'core', 'mobility', 'cardio'];
+const ORDER: Pattern[] = ['complex', 'pull', 'squat', 'lunge', 'hinge', 'push', 'glute', 'overhead', 'arms', 'triceps', 'calf', 'core', 'mobility', 'cardio'];
 /** Beginners start these two with an easier version. */
 const mainFor = (s: State, form: FormId, id: string): Exercise => (s.profile!.level === 1 && form === 'pullup' ? stepExercise(s, 'help') : byId(s.profile!.level === 1 && form === 'complex' ? 'complex-knees' : id)!);
 /** The combo already trains these, so they are not added again on the same day. */
@@ -67,7 +67,7 @@ function repRange(goal: Goal, level: number, ex: Exercise): [number, number] {
   if (ex.pattern === 'mobility') return [6, 10];
   if (ex.pattern === 'complex') return [4, 8]; // each rep is three exercises
   if (ex.form === 'pullup' || ex.id === 'slow-negative') return [3, 8];
-  if (goal === 'strength' && level > 1 && ex.weighted && ex.pattern !== 'arms' && ex.id !== 'lateral-raise') return [5, 8]; // heavy work suits big movements and people who know them
+  if (goal === 'strength' && level > 1 && ex.weighted && !['arms', 'triceps', 'calf'].includes(ex.pattern) && ex.id !== 'lateral-raise') return [5, 8]; // heavy work suits big movements and people who know them
   if (goal === 'endurance') return [12, 18];
   return [8, 12];
 }
@@ -144,7 +144,9 @@ function fit(items: Planned[], p: Profile, fixed: string | undefined, back: bool
   return out;
 }
 
-export function pick(s: State, pattern: Pattern, used: string[]): { ex: Exercise; why?: string } | null {
+/** Abs, stretches and cardio take turns from one workout to the next. Lifts stay the same, because that is how they get heavier. */
+const TURNS: Pattern[] = ['core', 'mobility', 'cardio'];
+export function pick(s: State, pattern: Pattern, used: string[], turn = 0): { ex: Exercise; why?: string } | null {
   const p = s.profile!;
   const options = LIBRARY.filter((e) => e.pattern === pattern && !used.includes(e.id) && allowed(e, s));
   if (!options.length) return null;
@@ -152,6 +154,10 @@ export function pick(s: State, pattern: Pattern, used: string[]): { ex: Exercise
   const score = (e: Exercise) => (e.level > p.level ? -10 * (e.level - p.level) : e.level) + (e.weighted ? (heavy ? 1.5 : 0.5) : 0) + (e.form ? 0.4 : 0);
   let best = options.reduce((a, b) => (score(b) > score(a) ? b : a));
   if (best.level > p.level + 1) return null;
+  if (TURNS.includes(pattern) && turn > 0) {
+    const fair = options.filter((e) => e.level <= p.level && e.level >= p.level - 1).sort((a, b) => score(b) - score(a));
+    if (fair.length > 1) best = fair[turn % fair.length];
+  }
   return settle(s, best, used);
 }
 
@@ -174,7 +180,7 @@ function settle(s: State, chosen: Exercise, used: string[]): { ex: Exercise; why
 }
 
 /** Patterns left out when something is sore. Core and gentle moves always stay. */
-const SORE: Record<'legs' | 'arms', Pattern[]> = { legs: ['squat', 'lunge', 'glute', 'hinge', 'complex', 'cardio'], arms: ['push', 'pull', 'overhead', 'arms', 'complex'] };
+const SORE: Record<'legs' | 'arms', Pattern[]> = { legs: ['squat', 'lunge', 'glute', 'hinge', 'complex', 'cardio', 'calf'], arms: ['push', 'pull', 'overhead', 'arms', 'triceps', 'complex'] };
 /** The next session, changed to suit how she feels today and lighter in an easier week. */
 export function todaySession(s: State, now = Date.now()): Session {
   return nextSession(s, now, s.today?.date === dayKey(now) ? s.today.mood : [], easierWeek(s, now) === 'on');
@@ -241,7 +247,7 @@ export function nextSession(state: State, now = Date.now(), mood: Mood[] = [], e
   const patterns: Pattern[] = [...PATTERNS[kind].filter((q) => !covered.includes(q)), 'glute', 'squat', 'lunge', 'core', 'mobility', ...(items.some((i) => i.ex.pattern === 'complex') ? [] : ['pull', 'push'] as Pattern[]), 'pull', 'push'];
   for (const pattern of patterns) {
     if (items.length >= count) break; if (skip.includes(pattern)) continue;
-    const found = pick(s, pattern, items.map((i) => i.ex.id));
+    const found = pick(s, pattern, items.map((i) => i.ex.id), slot);
     if (!found) continue;
     add(found);
   }
@@ -251,7 +257,7 @@ export function nextSession(state: State, now = Date.now(), mood: Mood[] = [], e
   if (light && !is('short')) for (const i of plan) i.sets = Math.max(1, Math.round(i.sets * 0.6));
   return {
     slot, title: TITLES[kind], kind: 'strength', minutes: Math.max(5, Math.round(estimate(plan, p.goal) / 5) * 5), items: plan, changes, light,
-    note: back ? 'Welcome back. One less set today to ease in.' : past.length && (gap < 0.75 || sore) ? 'You trained recently. Muscles grow on rest days, so waiting until tomorrow is a good choice too.' : 'A short warm-up comes first.',
+    note: back ? 'Welcome back. One less set today to ease in.' : past.length && !past[0].light && (gap < 0.75 || sore) ? 'You trained recently. Muscles grow on rest days, so waiting until tomorrow is a good choice too.' : 'A short warm-up comes first.',
   };
 }
 
