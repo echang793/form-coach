@@ -1,18 +1,19 @@
+import { table } from './idb';
+
 /** Pictures and backups in the browser. Pictures are kept in IndexedDB, on the phone. */
 const urls = new Map<string, string>();
-let db: Promise<IDBDatabase> | null = null;
-const open = () => (db ??= new Promise((ok, no) => { const r = indexedDB.open('form-coach', 1); r.onupgradeneeded = () => { r.result.createObjectStore('stills'); }; r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }));
-async function stills<T>(mode: IDBTransactionMode, f: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
-  const d = await open();
-  return new Promise((ok, no) => { const tx = d.transaction('stills', mode); const r = f(tx.objectStore('stills')); tx.oncomplete = () => ok(r.result); tx.onerror = () => no(tx.error); tx.onabort = () => no(tx.error); });
-}
+const stills = table('form-coach', 'stills', 15000);
 /** Runs before the first screen, so pictures can be shown straight away. */
 export async function initFiles() {
+  // Asks the browser not to clear her data when the phone runs low on space.
+  try { navigator.storage?.persist?.().catch(() => {}); } catch { /* Not offered here. */ }
+  // Slow pictures must not keep her waiting. They appear once they're read.
+  await Promise.race([readUrls(), new Promise((r) => setTimeout(r, 5000))]);
+}
+async function readUrls() {
   try {
     const [names, blobs] = [await stills('readonly', (s) => s.getAllKeys()), await stills('readonly', (s) => s.getAll())];
     names.forEach((n, i) => urls.set(String(n), URL.createObjectURL(blobs[i] as Blob)));
-    // Asks the browser not to clear her data when the phone runs low on space.
-    await navigator.storage?.persist?.();
   } catch (e) { console.warn('Pictures are not available', e); }
 }
 export async function saveStill(name: string, blob: Blob) { await stills('readwrite', (s) => s.put(blob, name)); urls.set(name, URL.createObjectURL(blob)); }
@@ -35,8 +36,7 @@ export async function readPictures(): Promise<Record<string, string>> {
 /** Swaps all pictures for the ones in a backup. It happens in one step, so a failure leaves the old ones in place. */
 export async function writePictures(all: Record<string, string>) {
   const blobs = Object.entries(all).map(([name, data]) => { const [head, body] = data.split(','); const raw = atob(body); const bytes = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i); return [name, new Blob([bytes], { type: head.slice(5, head.indexOf(';')) })] as const; });
-  const d = await open();
-  await new Promise<void>((ok, no) => { const tx = d.transaction('stills', 'readwrite'); const s = tx.objectStore('stills'); s.clear(); blobs.forEach(([n, b]) => s.put(b, n)); tx.oncomplete = () => ok(); tx.onerror = () => no(tx.error); tx.onabort = () => no(tx.error); });
+  await stills('readwrite', (s) => { s.clear(); blobs.forEach(([n, b]) => { s.put(b, n); }); });
   urls.forEach((u) => URL.revokeObjectURL(u)); urls.clear(); blobs.forEach(([n, b]) => urls.set(n, URL.createObjectURL(b)));
 }
 export const exportBackup = (text: string) => shareFile(new File([text], `good-habits-backup-${new Date().toISOString().slice(0, 10)}.json`, { type: 'application/json' }));

@@ -1,9 +1,8 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 import { EMPTY, parseState, State } from './coach/state';
+import * as disk from './disk';
 import { initFiles } from './files';
 
-const KEY = 'form-coach.state';
 let state: State = EMPTY;
 let queue: Promise<void> = Promise.resolve();
 let onError: (m: string) => void = () => {};
@@ -18,35 +17,31 @@ export function update(f: (s: State) => State) {
   state = f(state);
   emit();
   const text = JSON.stringify(state);
-  queue = queue.then(() => AsyncStorage.setItem(KEY, text)).catch(() => onError("Your last change couldn't be saved. Check that your phone has free storage."));
+  queue = queue.then(() => disk.write(text)).catch(() => onError("Your last change couldn't be saved. Check that your phone has free storage."));
 }
-/** A second copy on the phone, refreshed once a day from data that opened properly. */
-const COPY = `${KEY}.copy`; const BROKEN = `${KEY}.damaged`;
-type Copy = { day: string; text: string };
-const readCopy = async (): Promise<Copy | null> => { try { const c = JSON.parse((await AsyncStorage.getItem(COPY)) ?? 'null'); return c && typeof c.text === 'string' && typeof c.day === 'string' ? c : null; } catch { return null; } };
 /**
- * Opens her saved data. If it can't be read, the daily copy is used instead. If that fails too, this throws and nothing is overwritten,
- * so a later version of the app can still open it.
+ * Opens her saved data. If the newest can't be read, the next copy is used, and last the daily one. If nothing opens, this throws and
+ * nothing is overwritten, so a later version of the app can still open it.
  */
 export async function load(): Promise<string | null> {
-  await initFiles();
-  const text = await AsyncStorage.getItem(KEY);
-  if (!text) return null;
-  const today = new Date().toISOString().slice(0, 10);
-  try {
-    state = parseState(text);
-  } catch (e) {
-    await AsyncStorage.setItem(BROKEN, text);
-    const copy = await readCopy(); if (!copy) throw e;
-    state = parseState(copy.text); await AsyncStorage.setItem(KEY, copy.text);
-    emit();
-    return "Your latest data couldn't be read, so I opened the copy from the last day you used the app. The newest entries may be missing.";
+  const [{ texts, synced }] = await Promise.all([disk.readAll(), initFiles()]);
+  if (!texts.length) return null;
+  const today = new Date().toISOString().slice(0, 10); const spare = await disk.readSpare(); let problem: unknown = null;
+  for (const text of spare ? [...texts, spare.text] : texts) {
+    let good: State; try { good = parseState(text); } catch (e) { problem ??= e; continue; }
+    state = good; emit();
+    // Storage trouble must never stop the app from opening or make her wait, so these run behind it and are only logged.
+    const later = (f: () => Promise<void>) => { queue = queue.then(f).catch((e) => console.warn('Saving while opening failed', e)); };
+    if (problem) later(() => disk.keepDamaged(texts[0]));
+    if (problem || !synced) later(() => disk.write(text));
+    if (problem) return "Your latest data couldn't be read, so I opened the copy from the last day you used the app. The newest entries may be missing.";
+    if (state.profile && spare?.day !== today) later(() => disk.writeSpare({ day: today, text }));
+    return null;
   }
-  emit();
-  // A full phone must never stop the app from opening, so a copy that fails is only logged.
-  try { if (state.profile && (await readCopy())?.day !== today) await AsyncStorage.setItem(COPY, JSON.stringify({ day: today, text })); } catch (e) { console.warn('The daily copy was not saved', e); }
-  return null;
+  throw problem;
 }
+/** Finishes when everything so far is on disk. */
+export const saved = () => queue;
 /** When she deletes something on purpose, the spare copies go too. */
-export const forgetCopies = () => { queue = queue.then(() => AsyncStorage.multiRemove([COPY, BROKEN])).catch((e) => console.warn('The spare copies were not removed', e)); };
+export const forgetCopies = () => { queue = queue.then(() => disk.forget()).catch((e) => console.warn('The spare copies were not removed', e)); };
 export const useStore = () => useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l); }, getState, getState);
