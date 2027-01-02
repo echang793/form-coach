@@ -1896,5 +1896,18 @@
 "Edit weigh-ins": "编辑体重记录",
 "Stop editing weigh-ins": "结束编辑体重记录",
 "Edit form checks": "编辑动作检查",
-"Stop editing form checks": "结束编辑动作检查"
+"Stop editing form checks": "结束编辑动作检查",
+"cal eaten": "卡已摄入",
+"How many steps do you take on an average day?": "你平均每天走多少步？",
+"You can skip this, but it makes the numbers more exact. On iPhone, open the Health app and search for Steps to see your average.": "可以跳过，但填写后数字会更准确。在 iPhone 上打开“健康”，搜索“步数”，就能看到平均值。",
+"Average steps a day": "平均每天步数",
+"steps": "步",
+"Check that number. It should be 60,000 or less.": "请检查这个数字，应不超过 60,000。",
+"Calories you burn on an average day": "你平均每天消耗的热量",
+"Body at rest": "身体静息消耗",
+"Daily movement and digestion": "日常活动和消化",
+"Planned workouts, spread over the week": "计划训练（平均到每天）",
+"Adjusted from your own logs": "根据你的记录调整",
+"Total burned": "总消耗",
+"Workouts are already counted, so you don't need to burn anything extra. These are estimates, and I work them out again each time you weigh in.": "训练已经算进去了，不需要再额外消耗。这些是估算值，每次称体重后我都会重新计算。"
 }

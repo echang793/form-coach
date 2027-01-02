@@ -19,7 +19,7 @@ import { FoodLimits } from './MealPlan';
 import { shortDate, weightText } from '../ui/inputs';
 import { keepSuited } from '../coach/mealplan';
 import { Body, dayKey, trendKg } from '../coach/body';
-import { BodyFields, bodyReady, Draft, draftOf, emptyDraft, finished, GoalFields, minor } from './BodySetup';
+import { BodyFields, bodyReady, Draft, draftOf, emptyDraft, finished, GoalFields, minor, MoveFields } from './BodySetup';
 
 const FORM_NAMES = Object.fromEntries(FORM_LIST.map((f) => [f.id, f.name])) as Record<FormId, string>;
 /** Choosing an exercise also ticks the equipment it needs. */
@@ -131,7 +131,7 @@ export function Profile() {
 function PartView({ part }: { part: Part }) {
   const s = useStore(); const e: Edit = { p: s.profile!, set: (profile) => update((o) => ({ ...o, profile })) }; const paused = Object.keys(s.paused);
   if (part === 'plan') return <><GoalPart {...e} /><TimePart {...e} /><EnjoysPart {...e} /></>;
-  if (part === 'food') return <><WeightPlan />{s.body && <FoodLimits value={s.noFood ?? []} onChange={(noFood) => update((o) => ({ ...o, noFood, mealPlan: keepSuited(o.mealPlan, noFood) }))} />}</>;
+  if (part === 'food') return <><WeightPlan />{s.body && <MoveFields move={s.body.move} steps={s.body.steps ?? null} set={(v) => update((o) => { if (!o.body) return o; const { steps, ...rest } = { ...o.body, ...v }; return { ...o, body: steps === null || steps === undefined ? rest : { ...rest, steps } }; })} />}{s.body && <FoodLimits value={s.noFood ?? []} onChange={(noFood) => update((o) => ({ ...o, noFood, mealPlan: keepSuited(o.mealPlan, noFood) }))} />}</>;
   if (part === 'reminders') return <Reminders />;
   if (part === 'exercises') return <>
     {paused.length > 0 && <Ask q="Paused because they hurt" help="Bring one back only when you feel ready.">{paused.map((id) => <Btn key={id} kind="line" label={`Bring back ${byId(id)?.name.toLowerCase()}`} onPress={() => update((o) => { const next = { ...o.paused }; delete next[id]; return { ...o, paused: next }; })} />)}</Ask>}

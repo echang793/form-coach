@@ -6,6 +6,10 @@ export type Body = {
   sex: 'f' | 'm'; born: number; cm: number; startKg: number; startDate: string; goalKg: number; goalDate: string;
   /** How active an ordinary day is, without workouts. */
   move: 1 | 2 | 3; pledge: boolean;
+  /** Average steps on an ordinary day, if she knows them. More exact than `move`. */
+  steps?: number;
+  /** Calories a day to add to the formula, worked out from her own logs. Never saved: `bodyNow` fills it in. */
+  adj?: number;
 };
 export type Weigh = { date: string; kg: number };
 export type Ate = { name: string; id?: string; g: number; kcal: number;
@@ -42,8 +46,16 @@ export const workoutKcal = (w: Pick<Workout, 'title' | 'kind' | 'minutes'>, kg: 
   const met = GENTLE.includes(w.title) ? 2.3 : w.kind === 'activity' ? MET[w.title as 'Running'] ?? MET.Pilates : ['Conditioning', 'Quiet cardio', 'Fast cardio'].includes(w.title) ? MET.cardio : MET.strength;
   return Math.round(((met - 1) * kg * Math.min(w.minutes ?? 30, 240)) / 60);
 };
+/** Walking costs about half a calorie for each kilogram and kilometer beyond resting, and a step is about 41% of height. */
+const stepKcal = (b: Body, kg: number) => (b.steps ?? 0) * ((0.414 * b.cm) / 100000) * 0.5 * kg;
+/**
+ * An ordinary day without workouts. Steps replace the rough answer when she has given them: 1.2 times resting covers sitting, standing and digesting.
+ * Physical work is more than steps, so there the larger of the two counts.
+ */
+export const ordinary = (b: Body, kg: number, now = new Date()) => { const rest = resting(b, kg, now); const rough = rest * MOVE_FACTOR[b.move]; if (b.steps === undefined) return rough; const walked = rest * 1.2 + stepKcal(b, kg); return b.move === 3 ? Math.max(rough, walked) : walked; };
+const training = (p: Pick<Profile, 'days' | 'minutes'>, kg: number) => (p.days * workoutKcal({ title: '', kind: 'strength', minutes: p.minutes }, kg)) / 7;
 /** An average day, with her planned workouts spread across the week. */
-export const dailyUse = (b: Body, p: Pick<Profile, 'days' | 'minutes'>, kg: number, now = new Date()) => resting(b, kg, now) * MOVE_FACTOR[b.move] + (p.days * workoutKcal({ title: '', kind: 'strength', minutes: p.minutes }, kg)) / 7;
+export const dailyUse = (b: Body, p: Pick<Profile, 'days' | 'minutes'>, kg: number, now = new Date()) => ordinary(b, kg, now) + training(p, kg) + (b.adj ?? 0);
 
 /** Nobody is given less than this without a doctor. */
 export const floorFor = (b: Pick<Body, 'sex'>) => (b.sex === 'm' ? 1500 : 1200);
@@ -94,24 +106,44 @@ export type Plan = {
   /** Kilograms a week, always positive. */
   pace: number; finish: string; asked: string;
   /** False when her date is sooner than a safe pace allows. `finish` is then the earliest safe date. */
+  /** What `use` is made of, in the same rounded calories. */
+  parts: { rest: number; move: number; train: number; adj: number };
   onTime: boolean; points: { date: string; kg: number }[]; reached: boolean;
 };
 const round10 = (n: number) => Math.round(n / 10) * 10;
+const partsOf = (b: Body, p: Profile, kg: number, now: Date): Plan['parts'] => { const rest = round10(resting(b, kg, now)); const train = round10(training(p, kg)); const adj = b.adj ?? 0; return { rest, train, adj, move: round10(dailyUse(b, p, kg, now)) - rest - train - adj }; };
+/**
+ * How far her real daily burn is from the formula. What she ate, minus what her weight change stored, is what she burned.
+ * It needs about a month of steady logging, skips the first two weeks because that change is mostly water, and moves only half way,
+ * since scales and food logs are both rough. It can take away less than it can add, so missed meals never push the target down far.
+ */
+export function learned(s: Pick<State, 'body' | 'profile' | 'weights' | 'meals' | 'closed'>, now = new Date()): number {
+  const b = s.body; if (!b || !s.profile) return 0; const today = dayKey(now); const from = [addDays(b.startDate, 14), addDays(today, -35)].sort()[1];
+  const list = s.weights.filter((w) => w.date >= from && w.date <= today).sort((x, y) => x.date.localeCompare(y.date)); if (list.length < 6) return 0;
+  const first = list.filter((w) => daysBetween(list[0].date, w.date) < 7); const last = list.filter((w) => daysBetween(w.date, list[list.length - 1].date) < 7); if (first.length < 2 || last.length < 2) return 0;
+  const avg = (v: number[]) => v.reduce((n, x) => n + x, 0) / v.length; const mid = (l: Weigh[]) => avg(l.map((w) => daysBetween(from, w.date))); const days = mid(last) - mid(first); if (days < 18 || daysBetween(list[list.length - 1].date, today) > 10) return 0;
+  const span = Array.from({ length: daysBetween(list[0].date, list[list.length - 1].date) + 1 }, (_, i) => addDays(list[0].date, i)); const full = span.filter((k) => s.closed.includes(k)); if (full.length < 14 || full.length < span.length * 0.6) return 0;
+  const ate = full.map((k) => eatenOn(s, k)); if (avg(ate) < floorFor(b) * 0.8) return 0;
+  const kg = avg(last.map((w) => w.kg)); const burned = avg(ate) - ((kg - avg(first.map((w) => w.kg))) * KCAL_PER_KG) / days; const guess = dailyUse({ ...b, adj: 0 }, s.profile, kg, now);
+  const adj = Math.max(-0.08 * guess, Math.min(0.15 * guess, (burned - guess) / 2)); return Math.abs(adj) < 40 ? 0 : Math.round(adj / 10) * 10;
+}
+/** Her body with what the app has learned. Use this, not `s.body`, wherever daily burn matters. */
+export const bodyNow = (s: State, now = new Date()): Body => { const adj = learned(s, now); return adj ? { ...s.body!, adj } : s.body!; };
 /** The plan from today. It is worked out again from her latest weight each time, so it corrects itself. */
 export function planFor(b: Body, p: Profile, kg: number, now = new Date()): Plan {
-  const today = dayKey(now); const use = dailyUse(b, p, kg, now); const gap = b.goalKg - kg; const down = b.goalKg < b.startKg - 0.25; const up = b.goalKg > b.startKg + 0.25;
+  const today = dayKey(now); const use = dailyUse(b, p, kg, now); const gap = b.goalKg - kg; const parts = partsOf(b, p, kg, now); const down = b.goalKg < b.startKg - 0.25; const up = b.goalKg > b.startKg + 0.25;
   const reached = down ? gap >= 0 : up ? gap <= 0 : true;
-  if (reached || Math.abs(gap) < 0.25) return { kind: 'keep', kg, target: round10(use), use: round10(use), pace: 0, finish: today, asked: b.goalDate, onTime: true, points: [{ date: today, kg }], reached: down || up };
+  if (reached || Math.abs(gap) < 0.25) return { kind: 'keep', parts, kg, target: round10(use), use: round10(use), pace: 0, finish: today, asked: b.goalDate, onTime: true, points: [{ date: today, kg }], reached: down || up };
   const want = Math.max(1, daysBetween(today, b.goalDate)); let path = walk(b, p, kg, 1, now); let part = 1; const fast = path.days > want;
   if (!fast) { let lo = 0; let hi = 1; for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (walk(b, p, kg, m, now).days <= want) hi = m; else lo = m; } part = hi; path = walk(b, p, kg, part, now); }
   const daily = part * (gap < 0 ? maxCut(b, use, kg) : maxAdd(kg));
   return {
-    kind: gap < 0 ? 'lose' : 'gain', kg, use: round10(use), target: Math.max(gap < 0 ? floorFor(b) : 0, round10(gap < 0 ? use - daily : use + daily)),
+    kind: gap < 0 ? 'lose' : 'gain', parts, kg, use: round10(use), target: Math.max(gap < 0 ? floorFor(b) : 0, round10(gap < 0 ? use - daily : use + daily)),
     pace: (daily * 7) / KCAL_PER_KG, finish: Number.isFinite(path.days) ? addDays(today, path.days) : '', asked: b.goalDate, onTime: !fast,
     points: path.points.map((x) => ({ date: addDays(today, x.day), kg: x.kg })), reached: false,
   };
 }
-export const currentPlan = (s: State, now = new Date()) => planFor(s.body!, s.profile!, trendKg(s), now);
+export const currentPlan = (s: State, now = new Date()) => planFor(bodyNow(s, now), s.profile!, trendKg(s), now);
 
 export type Phase = { title: string; from: string; to: string; fromKg: number; toKg: number; kcal: number; todo: string[]; now: boolean };
 /** The whole road from the first day to holding the goal, in stages she can follow. */
@@ -143,7 +175,7 @@ export const proteinGoal = (b: Body, kg: number) => Math.round((1.4 * Math.min(k
 export const mealKcal = (m: Meal) => m.items.reduce((n, i) => n + i.kcal, 0);
 export const eatenOn = (s: Pick<State, 'meals'>, day: string) => s.meals.filter((m) => dayKey(m.date) === day).reduce((n, m) => n + mealKcal(m), 0);
 export function day(s: State, key: string, now = new Date()) {
-  const b = s.body!; const kg = trendKg(s); const base = resting(b, kg, now) * MOVE_FACTOR[b.move];
+  const b = bodyNow(s, now); const kg = trendKg(s); const base = ordinary(b, kg, now) + (b.adj ?? 0);
   const moved = s.workouts.filter((w) => dayKey(w.date) === key).reduce((n, w) => n + workoutKcal(w, kg), 0);
   const eaten = eatenOn(s, key);
   return { eaten, base: round10(base), moved, used: round10(base + moved), closed: s.closed.includes(key) };

@@ -3,23 +3,31 @@ import { Pressable, View } from 'react-native';
 import { tr } from '../i18n';
 import { addDays, Body, dayKey, goalRange, MIN_AGE, MOVES, Plan, planFor, problem, timeline } from '../coach/body';
 import { Profile } from '../coach/state';
-import { Btn, C, Card, Icon, Pick, T, Toggle } from '../ui/kit';
+import { Btn, C, Card, Icon, Pick, Row, Rule, T, Toggle } from '../ui/kit';
 import { DateField, HeightField, longDate, Num, num, WeightField, weightText } from '../ui/inputs';
 import { Ask } from '../ui/Ask';
 
-export type Draft = { sex: 'f' | 'm' | null; age: number | null; cm: number | null; kg: number | null; move: 1 | 2 | 3; care: 'yes' | 'no' | null; goalKg: number | null; date: string; pledge: boolean };
-export const emptyDraft = (): Draft => ({ sex: null, age: null, cm: null, kg: null, move: 1, care: null, goalKg: null, date: '', pledge: false });
-export const draftOf = (b: Body, kg: number): Draft => ({ sex: b.sex, age: new Date().getFullYear() - b.born, cm: b.cm, kg, move: b.move, care: null, goalKg: b.goalKg, date: b.goalDate, pledge: b.pledge });
+export type Draft = { sex: 'f' | 'm' | null; age: number | null; cm: number | null; kg: number | null; move: 1 | 2 | 3; steps: number | null; care: 'yes' | 'no' | null; goalKg: number | null; date: string; pledge: boolean };
+export const emptyDraft = (): Draft => ({ sex: null, age: null, cm: null, kg: null, move: 1, steps: null, care: null, goalKg: null, date: '', pledge: false });
+export const draftOf = (b: Body, kg: number): Draft => ({ sex: b.sex, age: new Date().getFullYear() - b.born, cm: b.cm, kg, move: b.move, steps: b.steps ?? null, care: null, goalKg: b.goalKg, date: b.goalDate, pledge: b.pledge });
 export const minor = (d: Draft) => d.age !== null && d.age >= 5 && d.age < MIN_AGE;
+export const stepsOk = (n: number | null) => n === null || (n >= 0 && n <= 60000);
 /** The first page has everything it needs. */
-export const bodyReady = (d: Draft) => !!d.sex && d.age !== null && d.age >= MIN_AGE && d.age <= 100 && d.cm !== null && d.cm >= 120 && d.cm <= 230 && d.kg !== null && d.kg >= 30 && d.kg <= 300 && d.care === 'no';
-const bodyOf = (d: Draft, date = d.date): Body | null => (d.sex && d.age !== null && d.cm !== null && d.kg !== null && d.goalKg !== null ? { sex: d.sex, born: new Date().getFullYear() - d.age, cm: d.cm, startKg: d.kg, startDate: dayKey(new Date()), goalKg: d.goalKg, goalDate: date, move: d.move, pledge: d.pledge } : null);
+export const bodyReady = (d: Draft) => !!d.sex && d.age !== null && d.age >= MIN_AGE && d.age <= 100 && d.cm !== null && d.cm >= 120 && d.cm <= 230 && d.kg !== null && d.kg >= 30 && d.kg <= 300 && stepsOk(d.steps) && d.care === 'no';
+const bodyOf = (d: Draft, date = d.date): Body | null => (d.sex && d.age !== null && d.cm !== null && d.kg !== null && d.goalKg !== null ? { sex: d.sex, born: new Date().getFullYear() - d.age, cm: d.cm, startKg: d.kg, startDate: dayKey(new Date()), goalKg: d.goalKg, goalDate: date, move: d.move, pledge: d.pledge, ...(d.steps !== null ? { steps: d.steps } : {}) } : null);
 /** The body to save, or null while something is missing. A date that is too soon is moved to the first safe one. */
 export function finished(d: Draft, p: Profile): Body | null {
   const b = bodyOf(d); if (!b || !bodyReady(d) || problem(b) || !d.pledge) return null; const plan = planFor(b, p, b.startKg); if (!plan.finish) return null;
   return plan.onTime ? b : { ...b, goalDate: plan.finish };
 }
 
+/** How much she moves outside workouts. The step count is optional and more exact. */
+export function MoveFields({ move, steps, set }: { move: 1 | 2 | 3; steps: number | null; set: (v: { move?: 1 | 2 | 3; steps?: number | null }) => void }) {
+  return <>
+    <Ask q="What is an ordinary day like?" help="Don't count workouts."><Pick options={MOVES as unknown as Record<'1' | '2' | '3', string>} value={[String(move) as '1']} onChange={([m]) => set({ move: Number(m) as 1 })} /></Ask>
+    <Ask q="How many steps do you take on an average day?" help="You can skip this, but it makes the numbers more exact. On iPhone, open the Health app and search for Steps to see your average."><Num label="Average steps a day" unit="steps" value={steps} digits={5} onChange={(v) => set({ steps: v })} />{!stepsOk(steps) && <T s="small" c={C.fix}>Check that number. It should be 60,000 or less.</T>}</Ask>
+  </>;
+}
 /** Page one: what the calorie formula needs, and who it shouldn't be used for. */
 export function BodyFields({ d, set, p, setP }: { d: Draft; set: (d: Draft) => void; p: Profile; setP: (p: Profile) => void }) {
   return (
@@ -30,7 +38,7 @@ export function BodyFields({ d, set, p, setP }: { d: Draft; set: (d: Draft) => v
       {minor(d) && <Card tint="butter"><T b>Weight plans are only for adults.</T><T>Bodies under 18 are still growing, so I won't set a calorie target. Workouts and form checks work the same.</T></Card>}
       <Ask q="How tall are you?"><HeightField key={p.units} cm={d.cm} units={p.units} onChange={(cm) => set({ ...d, cm })} /></Ask>
       <Ask q="What do you weigh now?"><WeightField label="Weight now" kg={d.kg} units={p.units} onChange={(kg) => set({ ...d, kg })} /></Ask>
-      <Ask q="What is an ordinary day like?" help="Don't count workouts."><Pick options={MOVES as unknown as Record<'1' | '2' | '3', string>} value={[String(d.move) as '1']} onChange={([m]) => set({ ...d, move: Number(m) as 1 })} /></Ask>
+      <MoveFields move={d.move} steps={d.steps} set={(v) => set({ ...d, ...v })} />
       <Ask q="Does any of this apply to you?" help="You're pregnant or breastfeeding. You have or had an eating disorder. You have a condition, or take medicine, that affects your weight or how you eat, such as diabetes. Your answer isn't saved.">
         <Pick options={{ no: 'None of these', yes: 'Yes, at least one' }} value={d.care ? [d.care] : []} onChange={([care]) => set({ ...d, care })} />
       </Ask>
@@ -63,9 +71,14 @@ export function PlanCard({ plan, p, goalKg }: { plan: Plan; p: Profile; goalKg: 
     <Card tint="sky">
       <T s="head">{plan.kind === 'keep' ? 'Keep your weight steady' : 'Your plan'}</T>
       <T s="lead">Eat about {num(plan.target)} calories a day.</T>
-      {plan.kind !== 'keep' && <T>{plan.kind === 'lose' ? `That's about ${num(plan.use - plan.target)} less than you use, or around ${weightText(plan.pace, p.units, 10)} a week.` : `That's about ${num(plan.target - plan.use)} more than you use, or around ${weightText(plan.pace, p.units, 10)} a week.`}</T>}
+      {plan.kind !== 'keep' && <T>{plan.kind === 'lose' ? `That's ${num(plan.use - plan.target)} less than you burn, which is around ${weightText(plan.pace, p.units, 10)} a week.` : `That's ${num(plan.target - plan.use)} more than you burn, which is around ${weightText(plan.pace, p.units, 10)} a week.`}</T>}
       {plan.kind !== 'keep' && <T>You'd reach {weightText(goalKg, p.units)} around {longDate(plan.finish)}.</T>}
-      <T s="small" c={C.soft}>These are estimates. I work them out again each time you weigh in.</T>
+      <View style={{ backgroundColor: C.card, borderRadius: 20, padding: 14, gap: 8 }}>
+        <T b>Calories you burn on an average day</T>
+        {([['Body at rest', plan.parts.rest], ['Daily movement and digestion', plan.parts.move], ['Planned workouts, spread over the week', plan.parts.train], ...(plan.parts.adj ? [['Adjusted from your own logs', plan.parts.adj]] : [])] as [string, number][]).map(([name, v]) => <Row key={name}><T s="small" style={{ flex: 1 }}>{name}</T><T raw s="small">{v < 0 ? `−${num(-v)}` : num(v)}</T></Row>)}
+        <Rule /><Row><T b style={{ flex: 1 }}>Total burned</T><T raw b>{num(plan.use)}</T></Row>
+      </View>
+      <T s="small" c={C.soft}>Workouts are already counted, so you don't need to burn anything extra. These are estimates, and I work them out again each time you weigh in.</T>
     </Card>
   );
 }
@@ -82,7 +95,8 @@ export function Stages({ b, p, plan, short, fold }: { b: Body; p: Profile; plan:
             <View style={{ alignItems: 'center' }}><View style={{ width: 22, height: 22, borderRadius: 11, marginTop: 2, backgroundColor: x.now ? C.card : x.to <= dayKey(new Date()) ? C.primary : C.sky2, borderWidth: x.now ? 6 : 0, borderColor: C.coral }} />{i < list.length - 1 && <View style={{ width: 3, flex: 1, minHeight: 14, backgroundColor: C.sky2 }} />}</View>
             <View style={{ flex: 1, paddingBottom: open ? 18 : 10, gap: 2 }}>
               {fold ? <Pressable accessibilityRole="button" accessibilityLabel={`${tr(x.title)}, ${dates}`} accessibilityState={{ expanded: open }} aria-expanded={open} onPress={() => setFlipped(flipped.includes(x.title) ? flipped.filter((y) => y !== x.title) : [...flipped, x.title])} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 46 }}>{head}</Pressable> : head}
-              {open && <T>{x.fromKg === x.toKg ? `Stay near ${weightText(x.toKg, p.units)}` : `${weightText(x.fromKg, p.units)} to ${weightText(x.toKg, p.units)}`}, about {num(x.kcal)} calories a day</T>}
+              {open && <T>{x.fromKg === x.toKg ? `Stay near ${weightText(x.toKg, p.units)}` : `${weightText(x.fromKg, p.units)} to ${weightText(x.toKg, p.units)}`}</T>}
+              {open && <T>Eat about {num(x.kcal)} calories a day</T>}
               {open && (!short || x.now) && x.todo.map((t) => <T key={t} s="small" c={C.soft}>• {t}</T>)}
             </View>
           </View>);

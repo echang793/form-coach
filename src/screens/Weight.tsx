@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
 import { proteinIn } from '../food';
 import { portions } from '../food/limits';
-import { addDays, Body, currentPlan, dayKey, daysBetween, fromKey, Plan, proteinGoal, targetFor, trendKg, week, Weigh } from '../coach/body';
+import { addDays, Body, bodyNow, currentPlan, dayKey, daysBetween, fromKey, Plan, proteinGoal, targetFor, trendKg, week, Weigh } from '../coach/body';
 import { tr } from '../i18n';
 import { change, due, EVERY, fits, fromLength, hiddenProgress, lengthText, Measure, SAME, toLength } from '../coach/measure';
 import { update, useStore } from '../store';
@@ -83,7 +83,7 @@ export function WeightView() {
       <Card><WeighIn units={p.units} /></Card>
       {!care && <Tape />}
       <Card><T s="head">Last 7 days</T><T>You logged food on {w.logged} of 7 days.</T>{w.logged > 0 && <FoodWeek />}<T c={C.soft}>{w.average === null ? "Mark a day as finished in your food log, and I'll show your average here." : `On days you finished, you ate about ${num(w.average)} calories on average.`}</T></Card>
-      {plan.points.length > 1 && <Stages b={b} p={p} plan={plan} fold />}
+      {plan.points.length > 1 && <Stages b={bodyNow(s)} p={p} plan={plan} fold />}
       {list.length > 0 && <Card><Row><T s="head" style={{ flex: 1 }}>Weigh-ins</T><EditBtn on={editing} set={setEditing} what="weigh-ins" /></Row>{list.slice(0, all ? undefined : 6).map((x) => <Row key={x.date}><T>{shortDate(x.date)}</T><T b style={{ flex: 1, textAlign: 'right' }}>{weightText(x.kg, p.units, 10)}</T>{editing && <Btn kind="text" label="Delete" onPress={() => update((o) => ({ ...o, weights: o.weights.filter((y) => y.date !== x.date) }))} />}</Row>)}{list.length > 6 && !all && <Btn kind="text" label="Show all" onPress={() => setAll(true)} />}</Card>}
     </View>
   );

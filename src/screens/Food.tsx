@@ -28,7 +28,7 @@ export function FoodCard({ open }: { open: () => void }) {
     <Card>
       <Pressable accessibilityRole="button" accessibilityLabel={tr(d.closed ? 'See your food log' : 'Log what you ate')} onPress={open} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 16, opacity: pressed ? 0.7 : 1 })}>
         <Dial value={d.eaten} of={target} label="Calories today" size={68} w={9} color={C.primary} track={C.sky}><Icon name="food" color={C.ink} size={26} w={2} /></Dial>
-        <View style={{ flex: 1, gap: 2 }}><T s="head">Food today</T><T>{num(d.eaten)} of {num(target)} cal</T>{d.eaten > 0 ? <T s="small" c={C.soft}>{sumProtein(s.meals.filter((m) => dayKey(m.date) === dayKey(new Date())).flatMap((m) => m.items))} of about {proteinGoal(s.body!, trendKg(s))} g protein</T> : <T s="small" c={C.soft}>Log what you ate</T>}</View><Icon name="next" color={C.soft} size={20} />
+        <View style={{ flex: 1, gap: 2 }}><T s="head">Food today</T><T>{num(d.eaten)} of {num(target)} cal eaten</T>{d.eaten > 0 ? <T s="small" c={C.soft}>{sumProtein(s.meals.filter((m) => dayKey(m.date) === dayKey(new Date())).flatMap((m) => m.items))} of about {proteinGoal(s.body!, trendKg(s))} g protein</T> : <T s="small" c={C.soft}>Log what you ate</T>}</View><Icon name="next" color={C.soft} size={20} />
       </Pressable>
       {care && <Care />}
       {due && <WeighIn units={p.units} />}
@@ -113,13 +113,13 @@ export function Food() {
       <Row><T s="title">Food</T><View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><IconBtn name="back" label="Day before" size={44} onPress={() => setKey(addDays(key, -1))} /><T b style={{ minWidth: 84, textAlign: 'center' }}>{key === today ? 'Today' : key === addDays(today, -1) ? 'Yesterday' : shortDate(key)}</T><IconBtn name="next" label="Day after" size={44} disabled={key === today} onPress={() => setKey(addDays(key, 1))} /></View></Row>
       <Card>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
-          <Dial value={d.eaten} of={target} label="Calories eaten" size={152} w={15} color={C.primary} track={C.sky}><T s="title" style={{ fontSize: 34, lineHeight: 38 }}>{num(d.eaten)}</T><T s="small" c={C.soft}>of {num(target)} cal</T></Dial>
+          <Dial value={d.eaten} of={target} label="Calories eaten" size={152} w={15} color={C.primary} track={C.sky}><T s="title" style={{ fontSize: 34, lineHeight: 38 }}>{num(d.eaten)}</T><T s="small" c={C.soft}>cal eaten</T><T s="small" c={C.soft}>of {num(target)}</T></Dial>
           <View style={{ flex: 1, gap: 18 }}>
             {([['Protein', 'Protein today', protein, goal, `${protein} of ${goal} g`, C.coral, C.peach], ['Fruit and vegetables', 'Fruit and vegetables today', fruit, 5, `${fruit} of 5 portions`, C.good, C.mint]] as const).map(([name, about, value, of, text, color, track]) => <View key={name} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Dial value={value} of={of} label={about} size={46} w={8} color={color} track={track} /><View style={{ flex: 1 }}><T s="small" b style={{ lineHeight: 18 }}>{name}</T><T s="small" c={C.soft}>{text}</T></View></View>)}
           </View>
         </View>
         {unsure > 0 && <T s="small" c={C.soft}>Foods without a protein number aren't in the protein total.</T>}
-        <T s="small">{d.moved ? `Your body uses about ${num(d.used)} this day, with ${num(d.moved)} from your workout.` : `Your body uses about ${num(d.used)} this day.`}</T>
+        <T s="small">{d.moved ? `Your body burns about ${num(d.used)} calories this day, with ${num(d.moved)} from your workout.` : `Your body burns about ${num(d.used)} calories this day.`}</T>
         {d.closed && <T b>{d.eaten < floorFor(s.body!) * 0.8 ? "That's low for a whole day. Add anything you missed, and eat if you're hungry." : left > 150 ? `You finished ${num(left)} under your plan.` : left < -150 ? `You finished ${num(-left)} over. One day doesn't change much, so carry on as normal tomorrow.` : 'Right on plan.'}</T>}
       </Card>
       {care && <Care />}

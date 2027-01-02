@@ -102,6 +102,8 @@ This part is optional and off unless it is chosen in setup or Profile. `src/coac
 
 Meal plans (`src/coach/mealplan.ts`) combine recipes from `src/food/recipes.json` to land near the calorie target and protein goal. `src/food/limits.ts` lists which foods hold pork, dairy, nuts and so on, and `tests/meals.test.ts` checks that no plan or idea includes something the person leaves out. The lists were written by hand. They are for preferences and a first filter, not a guarantee for allergies, and the app says so. Recipe cooking temperatures follow USDA's safe minimums. Shopping list weights for dry and raw food are estimates.
 
+Daily burn is resting energy (Mifflin-St Jeor), ordinary movement (three choices, or average steps) and planned workouts. After about a month of full logs, `learned` in `src/coach/body.ts` compares what she ate with how her weight changed and moves the estimate half way toward that, within limits. The steps formula and these limits are our own rough choices, tested on simulated people only.
+
 ## Backups
 
 Updates never touch saved data. `tests/saved` holds data from past versions and `tests/keep.test.ts` fails, which also stops the release, if a new version would lose any of it or drop an exercise someone may have logged. Add a file there whenever a release saves something new, and never edit or delete an old one. The app also keeps a daily copy on the phone and opens it if the main save can't be read.
