@@ -81,10 +81,11 @@ export function Check({ form, setForm }: { form: FormId; setForm: (f: FormId) =>
       <T s="title">Check my form</T>
       <Pick row={!all} options={ordered} value={[form]} onChange={([f]) => setForm(f)} end={listed.length < FORM_LIST.length && <Btn kind="line" label="Show more exercises" onPress={() => setAll(true)} style={{ minHeight: 46, paddingVertical: 8, paddingHorizontal: 18 }} />} />
       <Scene form={form} tint="sky" height={LYING.includes(form) ? 190 : 250} />
-      {learn && <Lesson id={form} onClose={() => setLearn(false)} />}
-      <Card>{[def.filming, def.clip ?? 'One clip with at least three reps is enough. Keep it under a minute.'].map((t) => <Row key={t} style={{ alignItems: 'flex-start', justifyContent: 'flex-start' }}><View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: C.mint, alignItems: 'center', justifyContent: 'center' }}><Icon name="tick" color={C.good} size={17} w={3} /></View><T style={{ flex: 1, paddingTop: 3 }}>{t}</T></Row>)}</Card>
+      {/* Right under the picture, so they're in view on any screen. The tips are as long as they need to be. */}
       {canAnalyze ? <View style={{ flexDirection: 'row', gap: 10 }}><Btn label="Choose video" onPress={() => run('library')} style={{ flex: 1 }} /><Btn kind="line" label="Record" onPress={() => run('camera')} /></View>
         : <T b>Checking a video needs the installed iPhone app. You can still look at a sample result here.</T>}
+      {learn && <Lesson id={form} onClose={() => setLearn(false)} />}
+      <Card>{[def.filming, def.clip ?? 'One clip with at least three reps is enough. Keep it under a minute.'].map((t) => <Row key={t} style={{ alignItems: 'flex-start', justifyContent: 'flex-start' }}><View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: C.mint, alignItems: 'center', justifyContent: 'center' }}><Icon name="tick" color={C.good} size={17} w={3} /></View><T style={{ flex: 1, paddingTop: 3 }}>{t}</T></Row>)}</Card>
       <NavCard>
         <NavRow icon="play" tint="mint" label={`Learn the ${def.name.toLowerCase()}`} onPress={() => setLearn(true)} />
         <NavRow icon="list" tint="lilac" label="See a sample result" onPress={sample} />

@@ -1,3 +1,4 @@
+import { android } from '../device';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { tr } from '../i18n';
@@ -25,7 +26,7 @@ export function finished(d: Draft, p: Profile): Body | null {
 export function MoveFields({ move, steps, set }: { move: 1 | 2 | 3; steps: number | null; set: (v: { move?: 1 | 2 | 3; steps?: number | null }) => void }) {
   return <>
     <Ask q="What is an ordinary day like?" help="Don't count workouts."><Pick options={MOVES as unknown as Record<'1' | '2' | '3', string>} value={[String(move) as '1']} onChange={([m]) => set({ move: Number(m) as 1 })} /></Ask>
-    <Ask q="How many steps do you take on an average day?" help="You can skip this, but it makes the numbers more exact. On iPhone, open the Health app and search for Steps to see your average."><Num label="Average steps a day" unit="steps" value={steps} digits={5} onChange={(v) => set({ steps: v })} />{!stepsOk(steps) && <T s="small" c={C.fix}>Check that number. It should be 60,000 or less.</T>}</Ask>
+    <Ask q="How many steps do you take on an average day?" help={android ? 'You can skip this, but it makes the numbers more exact. Your phone\'s health app, such as Google Fit or Samsung Health, can show your average.' : 'You can skip this, but it makes the numbers more exact. On iPhone, open the Health app and search for Steps to see your average.'}><Num label="Average steps a day" unit="steps" value={steps} digits={5} onChange={(v) => set({ steps: v })} />{!stepsOk(steps) && <T s="small" c={C.fix}>Check that number. It should be 60,000 or less.</T>}</Ask>
   </>;
 }
 /** Page one: what the calorie formula needs, and who it shouldn't be used for. */

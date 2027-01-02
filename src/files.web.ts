@@ -48,7 +48,7 @@ export async function shareFile(file: File): Promise<boolean> {
 }
 export function pickBackup(): Promise<string | null> {
   return new Promise((ok, no) => {
-    const input = document.createElement('input'); input.type = 'file'; input.accept = '.json,application/json'; input.style.display = 'none'; document.body.append(input);
+    const input = document.createElement('input'); input.type = 'file'; if (!/Android/i.test(navigator.userAgent)) input.accept = '.json,application/json'; /* Android greys out files it can't name. */ input.style.display = 'none'; document.body.append(input);
     input.addEventListener('change', () => { const f = input.files?.[0]; input.remove(); f ? f.text().then(ok, no) : ok(null); }); input.addEventListener('cancel', () => { input.remove(); ok(null); }); input.click();
   });
 }

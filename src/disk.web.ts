@@ -47,3 +47,11 @@ export async function readSpare(): Promise<Spare | null> {
 export async function writeSpare(c: Spare): Promise<void> { await run('readwrite', (s) => s.put(c, 'copy')); remove(COPY); }
 export async function keepDamaged(text: string): Promise<void> { await run('readwrite', (s) => s.put(text, 'damaged')); }
 export async function forget(): Promise<void> { remove(COPY, BROKEN); await run('readwrite', (s) => { s.delete('copy'); s.delete('damaged'); }); }
+/** For the phone check: tries both places with a scrap of text, never with her data. */
+export async function roomFor(): Promise<{ large: boolean; small: boolean; kept: string; used: string }> {
+  let large = false; let small = false; let kept = 'unknown'; let used = 'unknown';
+  try { await run('readwrite', (s) => s.put('ok', 'test')); large = (await run<unknown>('readonly', (s) => s.get('test'))) === 'ok'; await run('readwrite', (s) => s.delete('test')); } catch (e) { console.warn('The large storage failed its check', e); }
+  try { localStorage.setItem(`${KEY}.test`, 'ok'); small = localStorage.getItem(`${KEY}.test`) === 'ok'; } catch { /* Counted as no. */ } remove(`${KEY}.test`);
+  try { kept = (await navigator.storage.persisted()) ? 'yes' : 'no'; } catch { /* Not offered here. */ } try { const u = (await navigator.storage.estimate()).usage; if (u !== undefined) used = `${(u / 1e6).toFixed(1)} MB`; } catch { /* Not offered here. */ }
+  return { large, small, kept, used };
+}

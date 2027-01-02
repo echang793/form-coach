@@ -9,6 +9,8 @@ import { ACTIVITIES, AVOIDS, EMPTY, EQUIPS, GOALS, Profile as P } from '../coach
 import { COACH_URL } from '../config';
 import { canRemind, syncReminders } from '../reminders';
 import { removeAllStills } from '../files';
+import { android } from '../device';
+import { Help } from './Help';
 import { BackupHelp, RestoreBackup, Steps, SAVE_STEPS } from '../ui/Backup';
 import { forgetCopies, getState, update, useStore } from '../store';
 import { Btn, C, Card, Face, FONT, Icon, IconBtn, IconName, LangToggle, Tint, Pick, Row, Scene, scrollToTop, Step, T, Toggle, font } from '../ui/kit';
@@ -99,9 +101,9 @@ function WeightPlan() {
 export { confirm };
 const fail = (title: string) => (e: unknown) => notify(title, e instanceof Error ? e.message : 'Please try again.');
 
-type Part = 'backup' | 'plan' | 'exercises' | 'food' | 'reminders' | 'look';
-const PARTS: Record<Part, string> = { backup: 'Backup', plan: 'My plan', exercises: 'Exercises and equipment', food: 'Food and weight', reminders: 'Workout reminders', look: 'Appearance and coaching' };
-const LOOKS: Record<Part, [IconName, Tint]> = { backup: ['save', 'mint'], plan: ['calendar', 'sky'], exercises: ['today', 'peach'], food: ['food', 'butter'], reminders: ['bell', 'lilac'], look: ['brush', 'sky'] };
+type Part = 'backup' | 'plan' | 'exercises' | 'food' | 'reminders' | 'look' | 'help';
+const PARTS: Record<Part, string> = { backup: 'Backup', plan: 'My plan', exercises: 'Exercises and equipment', food: 'Food and weight', reminders: 'Workout reminders', look: 'Appearance and coaching', help: 'Help and feedback' };
+const LOOKS: Record<Part, [IconName, Tint]> = { backup: ['save', 'mint'], plan: ['calendar', 'sky'], exercises: ['today', 'peach'], food: ['food', 'butter'], reminders: ['bell', 'lilac'], look: ['brush', 'sky'], help: ['coach', 'mint'] };
 /** A short menu, so each setting is one tap away instead of somewhere down a long page. */
 export function Profile() {
   const s = useStore(); const p = s.profile!; const [part, setPart] = useState<Part | null>(null);
@@ -115,6 +117,7 @@ export function Profile() {
     food: s.body ? `Goal: ${weightText(s.body.goalKg, p.units)}` : 'Off. You only see workouts and form checks.',
     reminders: 'Get alerts from your calendar',
     look: 'Name, figure, dark mode, units and voice',
+    help: 'Check this phone, or tell us what to fix',
   };
   return (
     <View style={{ gap: 12 }}>
@@ -133,6 +136,7 @@ function PartView({ part }: { part: Part }) {
   if (part === 'plan') return <><GoalPart {...e} /><TimePart {...e} /><EnjoysPart {...e} /></>;
   if (part === 'food') return <><WeightPlan />{s.body && <MoveFields move={s.body.move} steps={s.body.steps ?? null} set={(v) => update((o) => { if (!o.body) return o; const { steps, ...rest } = { ...o.body, ...v }; return { ...o, body: steps === null || steps === undefined ? rest : { ...rest, steps } }; })} />}{s.body && <FoodLimits value={s.noFood ?? []} onChange={(noFood) => update((o) => ({ ...o, noFood, mealPlan: keepSuited(o.mealPlan, noFood) }))} />}</>;
   if (part === 'reminders') return <Reminders />;
+  if (part === 'help') return <Help />;
   if (part === 'exercises') return <>
     {paused.length > 0 && <Ask q="Paused because they hurt" help="Bring one back only when you feel ready.">{paused.map((id) => <Btn key={id} kind="line" label={`Bring back ${byId(id)?.name.toLowerCase()}`} onPress={() => update((o) => { const next = { ...o.paused }; delete next[id]; return { ...o, paused: next }; })} />)}</Ask>}
     <MainsPart {...e} /><LimitsPart {...e} />
@@ -182,8 +186,8 @@ function CalendarReminders() {
       <T>Pick your training days, then add them to your calendar. Your calendar sends the alerts.</T>
       <View style={{ backgroundColor: C.wash, borderRadius: 24, padding: 10 }}><Pick multi options={DAYS} value={r.days.map((d) => String(d) as keyof typeof DAYS)} onChange={(v) => set({ ...r, days: v.map(Number).sort() })} /></View>
       <Step label="reminder time" by={15} min={0} max={1425} value={r.hour * 60 + r.minute} show={time} onChange={(m) => set({ ...r, hour: Math.floor(m / 60), minute: m % 60 })} />
-      <Btn label="Add to Apple Calendar" disabled={none} onPress={toApple} />
-      <Btn kind="line" label="Add to Google Calendar" disabled={none} onPress={toGoogle} />
+      {!android && <Btn label="Add to Apple Calendar" disabled={none} onPress={toApple} />}
+      <Btn kind={android ? 'main' : 'line'} label="Add to Google Calendar" disabled={none} onPress={toGoogle} />
       {installed && <><T s="small" c={C.soft}>Apple Calendar opens in Safari. If Safari doesn't open, copy the link and paste it there.</T><Btn kind="text" label="Copy the link" disabled={none} onPress={copyLink} style={{ alignSelf: 'flex-start' }} /></>}
       <T s="small" c={C.soft}>{zh ? '谷歌日历会使用你账号里的默认提醒。在中国大陆打开它需要 VPN。' : 'Google Calendar uses the default alert set in your account.'}</T>
       <T s="small" c={C.soft}>If you change your days later, delete the old event in your calendar before adding the new one.</T>
@@ -203,7 +207,7 @@ function OnlineCoach() {
 
 function Appearance() {
   const s = useStore();
-  return <Ask q="Light or dark"><Pick options={{ light: 'Light', dark: 'Dark', auto: 'Match iPhone' }} value={[s.theme]} onChange={([theme]) => update((o) => ({ ...o, theme }))} /></Ask>;
+  return <Ask q="Light or dark"><Pick options={{ light: 'Light', dark: 'Dark', auto: 'Match my phone' }} value={[s.theme]} onChange={([theme]) => update((o) => ({ ...o, theme }))} /></Ask>;
 }
 function LookPicker() {
   const s = useStore();

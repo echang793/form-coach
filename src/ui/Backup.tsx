@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { backupDue, backupText, Pictures, readBackup } from '../coach/backup';
 import { backsUpPictures, exportBackup, pickBackup, readPictures, writePictures } from '../files';
+import { android } from '../device';
 import { syncReminders } from '../reminders';
 import { confirm, notify } from '../notify';
 import { getState, update, useStore } from '../store';
@@ -16,9 +17,9 @@ export function SaveBackup({ kind = 'line' }: { kind?: 'line' | 'main' }) {
   const save = () => { exportBackup(backupText(getState(), pictures ?? {})).then((ok) => { if (ok) update((o) => ({ ...o, lastBackup: new Date().toISOString(), backupLater: null })); }).catch((e) => notify("The backup wasn't saved", e instanceof Error ? e.message : 'Please try again.')); };
   return <Btn kind={kind} label={pictures ? 'Save a backup' : 'Getting your backup ready'} disabled={!pictures} onPress={save} />;
 }
-/** The words match what the iPhone shows, in the order it shows them. */
-export const SAVE_STEPS = ['Tap Save a backup in this app.', 'In the menu that opens, scroll down and choose Save to Files.', 'Choose iCloud Drive, then tap Save.'];
-const RESTORE_STEPS = ['On the new phone, open Good Habits in Safari and add it to the Home Screen.', 'Open it from the Home Screen and tap Restore a backup.', 'Choose iCloud Drive, then your newest good-habits-backup file.'];
+/** The words match what the phone shows, in the order it shows them. Chrome on Android can't share this kind of file, so it goes to Downloads first. */
+export const SAVE_STEPS = android ? ['Tap Save a backup in this app. The file goes to your Downloads folder.', 'Open your Files app, go to Downloads and hold down the newest good-habits-backup file.', 'Share it to Google Drive, or to another place that is not on this phone.'] : ['Tap Save a backup in this app.', 'In the menu that opens, scroll down and choose Save to Files.', 'Choose iCloud Drive, then tap Save.'];
+const RESTORE_STEPS = android ? ['On the new phone, open Good Habits in Chrome and add it to the Home Screen.', 'Open it from the Home Screen and tap Restore a backup.', 'Find your newest good-habits-backup file in Google Drive or Downloads.'] : ['On the new phone, open Good Habits in Safari and add it to the Home Screen.', 'Open it from the Home Screen and tap Restore a backup.', 'Choose iCloud Drive, then your newest good-habits-backup file.'];
 export const Steps = ({ list }: { list: string[] }) => (
   <View style={{ gap: 10 }}>{list.map((x, i) => <View key={x} style={{ flexDirection: 'row', gap: 12 }}><View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center' }}><T b c={C.onPrimary}>{i + 1}</T></View><T style={{ flex: 1, paddingTop: 2 }}>{x}</T></View>)}</View>
 );

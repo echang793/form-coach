@@ -17,7 +17,7 @@ import { synth } from '../src/engine/synth';
 import { setLang, toZh, tr } from '../src/i18n';
 import zh from '../src/i18n/zh.json';
 
-const KEEP = /iPhone|Safari|Anthropic|AI|Expo Go|MB|iCloud|good-habits-backup/g;
+const KEEP = /iPhone|Safari|Anthropic|AI|Expo Go|MB|iCloud|Google|Chrome|good-habits-backup/g;
 /** Every English letter left over, apart from names. Single letters such as "Y" and "A" are part of exercise names. */
 const problem = (en: string) => { const z = toZh(en); return z === null ? `no Chinese: ${en}` : /[\u4e00-\u9fff]\./.test(z) ? `English full stop: ${en} -> ${z}` : /[A-Za-z]{2}|[a-z]/.test(z.replace(KEEP, '')) ? `English left: ${en} -> ${z}` : null; };
 const clean = (list: Iterable<string>) => expect([...new Set(list)].map(problem).filter(Boolean)).toEqual([]);
@@ -33,7 +33,7 @@ describe('Chinese covers the whole app', () => {
     clean(STEPS.flatMap((s) => [STEP_INFO[s].name, STEP_INFO[s].what, `Goal: ${STEP_INFO[s].goal}, in two workouts.`]));
   });
   it('every fixed phrase on the screens', () => {
-    const found = new Set<string>(); const files = ['App.tsx', 'src/ui/kit.tsx', 'src/ui/Install.tsx', 'src/ui/Backup.tsx', 'src/ui/inputs.tsx', 'src/coach/body.ts', 'src/food/photo.web.ts', ...readdirSync('src/screens').map((f: string) => `src/screens/${f}`), 'src/capture.ts', 'src/video.ts', 'src/store.ts', 'src/coach/state.ts', 'src/coach/ready.ts', 'src/coach/mealplan.ts', 'src/food/limits.ts', 'src/coach/chat.ts', 'src/coach/pullups.ts', 'src/coach/planner.ts', 'src/engine/analyze.ts', 'src/ui/Share.tsx', 'src/ui/card.web.ts', 'modules/pose-analyzer/index.web.ts'];
+    const found = new Set<string>(); const files = ['App.tsx', 'src/ui/kit.tsx', 'src/ui/Install.tsx', 'src/ui/Backup.tsx', 'src/ui/inputs.tsx', 'src/coach/body.ts', 'src/food/photo.web.ts', ...readdirSync('src/screens').map((f: string) => `src/screens/${f}`), 'src/capture.ts', 'src/video.ts', 'src/store.ts', 'src/phone.web.ts', 'modules/pose-analyzer/index.web.ts', 'src/coach/state.ts', 'src/coach/ready.ts', 'src/coach/mealplan.ts', 'src/food/limits.ts', 'src/coach/chat.ts', 'src/coach/pullups.ts', 'src/coach/planner.ts', 'src/engine/analyze.ts', 'src/ui/Share.tsx', 'src/ui/card.web.ts', 'modules/pose-analyzer/index.web.ts'];
     for (const f of files) {
       const s = ts.createSourceFile(f, readFileSync(f, 'utf8'), ts.ScriptTarget.Latest, true, f.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
       const visit = (n: ts.Node) => { if (ts.isImportDeclaration(n) || ts.isCallExpression(n) && /^console\./.test(n.expression.getText())) return; if (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) { const t = n.text.trim(); if (/^[A-Z][a-z']+( |$)/.test(t) && /[a-z]{2}/.test(t) && !/Content-Type|^(Hip|Kne|Ank|Sho|Elb|Wri|English|More|Less)$/.test(t)) found.add(t); } if (ts.isJsxText(n) && ts.isJsxElement(n.parent) && n.parent.children.length === 1) { const t = n.text.replace(/\s+/g, ' ').trim(); if (/[A-Za-z]{2}/.test(t)) found.add(t); } ts.forEachChild(n, visit); };
