@@ -66,7 +66,8 @@ export default function App() {
       <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
       <SafeAreaView style={{ flex: 1, backgroundColor: ground }} edges={training ? ['top', 'bottom'] : ['top']}>
         <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
-          {go && !training && <View style={{ width: '100%', maxWidth: 520, alignSelf: 'center', paddingHorizontal: 20, paddingTop: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><T b>Good Habits</T><LangToggle ground={ground === C.bg ? C.wash : C.card} /></View>}
+          {/* After setup the switch lives in Profile, so it doesn't take a line from every screen. */}
+          {go && !s.profile && <View style={{ width: '100%', maxWidth: 520, alignSelf: 'center', paddingHorizontal: 20, paddingTop: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><T b>Good Habits</T><LangToggle ground={ground === C.bg ? C.wash : C.card} /></View>}
           <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingTop: 12, paddingBottom: 44, width: '100%', maxWidth: 520, alignSelf: 'center' }}>
             {ready === 'failed' ? <View style={{ gap: 16 }}><T s="title">Your data didn't open</T><T>Nothing was deleted. Try again, or restart the app.</T><Btn label="Try again" onPress={open} /><T>If this keeps happening, restore your latest backup.</T><RestoreBackup /></View>
               : !go ? null

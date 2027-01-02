@@ -1,5 +1,5 @@
-import { Children, ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Image, Platform, Pressable, StyleSheet, Switch, Text, TextInput, TextProps, View, ViewStyle } from 'react-native';
+import { Children, ComponentRef, ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { AccessibilityInfo, Animated, Image, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, TextProps, View, ViewStyle } from 'react-native';
 import Svg, { Circle, ClipPath, Defs, Ellipse, G, Line, Path, Rect } from 'react-native-svg';
 import { FormId, Joint, Still } from '../engine/types';
 import { stillUri } from '../files';
@@ -7,6 +7,7 @@ import { getLang, tr } from '../i18n';
 import { update, useStore } from '../store';
 import { headNodes, Node } from './figure';
 import { drawMove, moveBox, moveKey, movePhase, drawStill } from './moves';
+import { dish } from './foodart';
 import { settle, typed } from './typed';
 import { FigureKind, C, getMode, Look, look, Palette } from './theme';
 export { C } from './theme';
@@ -41,26 +42,43 @@ export function Btn({ label, onPress, kind = 'main', disabled, style, big }: { l
     </Pressable>
   );
 }
-export function IconBtn({ name, label, onPress, bg = C.card, size = 48 }: { name: keyof typeof ICONS; label: string; onPress: () => void; bg?: string; size?: number }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={tr(label)} onPress={onPress} style={({ pressed }) => ({ width: size, height: size, borderRadius: size * 0.42, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}><Icon name={name} color={C.ink} /></Pressable>;
+export function IconBtn({ name, label, onPress, bg = C.card, size = 48, disabled }: { name: IconName; label: string; onPress: () => void; bg?: string; size?: number; disabled?: boolean }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={tr(label)} accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress} style={({ pressed }) => ({ width: size, height: size, borderRadius: size * 0.42, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.35 : pressed ? 0.7 : 1 })}><Icon name={name} color={C.ink} /></Pressable>;
 }
 export const Card = ({ children, tint, style }: { children: ReactNode; tint?: Tint; style?: ViewStyle }) => <View style={[{ backgroundColor: tint ? C[tint] : C.card, borderRadius: 28, padding: 18, gap: 10 }, style]}>{children}</View>;
 
-export function Pick<K extends string>({ options, value, onChange, multi }: { options: Record<K, string>; value: K[]; onChange: (v: K[]) => void; multi?: boolean }) {
+/** A picture on a small colored square, used to start a row. */
+export const Badge = ({ name, tint }: { name: IconName; tint: Tint }) => <View style={{ width: 44, height: 44, borderRadius: 16, backgroundColor: C[tint], alignItems: 'center', justifyContent: 'center' }}><Icon name={name} color={C.ink} w={2} /></View>;
+/** A quieter choice than a button: a picture, a few words and an arrow. Several sit together in one Card. */
+export function NavRow({ icon, tint, label, note, onPress, arrow = true }: { icon: IconName; tint: Tint; label: string; note?: string; onPress: () => void; arrow?: boolean }) {
   return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={tr(label)} onPress={onPress} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 60, paddingVertical: 8, paddingHorizontal: 10, borderRadius: 20, backgroundColor: pressed ? C.wash : 'transparent' })}>
+      <Badge name={icon} tint={tint} /><View style={{ flex: 1 }}><T b>{label}</T>{!!note && <T s="small" c={C.soft}>{note}</T>}</View>{arrow && <Icon name="next" color={C.soft} size={20} />}
+    </Pressable>
+  );
+}
+export const NavCard = ({ children }: { children: ReactNode }) => <Card style={{ padding: 8, gap: 0 }}>{children}</Card>;
+/** `row` keeps the choices on one line that scrolls sideways, with the chosen one in view. */
+export function Pick<K extends string>({ options, value, onChange, multi, row, end }: { options: Record<K, string>; value: K[]; onChange: (v: K[]) => void; multi?: boolean; row?: boolean; end?: ReactNode }) {
+  const line = useRef<ComponentRef<typeof ScrollView>>(null);
+  const chips = (
+    <>
       {(Object.keys(options) as K[]).map((k) => {
         const on = value.includes(k);
         return (
           <Pressable key={k} accessibilityRole={multi ? 'checkbox' : 'radio'} accessibilityState={{ checked: on }} aria-checked={on}
+            onLayout={row && on ? (e) => { const x = e.nativeEvent.layout.x; if (x > 200) line.current?.scrollTo({ x: x - 40, animated: false }); } : undefined}
             onPress={() => onChange(multi ? (on ? value.filter((v) => v !== k) : [...value, k]) : [k])}
             style={{ minHeight: 46, paddingHorizontal: 18, justifyContent: 'center', borderRadius: 23, backgroundColor: on ? C.primary : C.card }}>
             <Text style={{ fontSize: 16, ...font(FONT.mid), color: on ? C.onPrimary : C.ink }}>{tr(options[k])}</Text>
           </Pressable>
         );
       })}
-    </View>
+      {end}
+    </>
   );
+  if (row) return <ScrollView ref={line} horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}>{chips}</ScrollView>;
+  return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{chips}</View>;
 }
 /** One side of a stepper. A tap moves one step, and holding it keeps going. */
 function Nudge({ more, label, step }: { more: boolean; label: string; step: () => void }) {
@@ -90,6 +108,8 @@ export function Step({ value, onChange, by = 1, min = 0, max = 999, label, unit,
   );
 }
 export const Row = ({ children, style }: { children: ReactNode; style?: ViewStyle }) => <View style={[{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }, style]}>{children}</View>;
+/** Shows or hides the Delete buttons of a list. */
+export const EditBtn = ({ on, set, what }: { on: boolean; set: (v: boolean) => void; what: string }) => <Pressable accessibilityRole="button" accessibilityLabel={tr(on ? `Stop editing ${what}` : `Edit ${what}`)} onPress={() => set(!on)} hitSlop={8} style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}><T b c={C.primary}>{on ? 'Done' : 'Edit'}</T></Pressable>;
 export const Rule = () => <View style={{ height: 1, backgroundColor: C.line }} />;
 
 /** Draws figure nodes. Clip ids need a prefix so two figures on one screen never share one. */
@@ -237,6 +257,41 @@ function TrendLine({ points, height = 90, width, minSpan }: { points: number[]; 
     </Svg>
   );
 }
+/** A plain ring for a day's total. Going over simply leaves it full. */
+export function Dial({ value, of, label, size, color, track, w = 10, children }: { value: number; of: number; label: string; size: number; color: string; track: string; w?: number; children?: ReactNode }) {
+  const r = (size - w) / 2; const round = Math.PI * 2 * r; const part = Math.max(0, Math.min(1, value / Math.max(1, of)));
+  return (
+    <View accessible accessibilityRole="progressbar" accessibilityLabel={tr(label)} accessibilityValue={{ min: 0, max: Math.round(of), now: Math.round(Math.min(value, of)) }} style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <Svg width={size} height={size} style={StyleSheet.absoluteFill}><Circle cx={size / 2} cy={size / 2} r={r} stroke={track} strokeWidth={w} fill="none" />{part > 0 && <Circle cx={size / 2} cy={size / 2} r={r} stroke={color} strokeWidth={w} fill="none" strokeLinecap="round" strokeDasharray={`${Math.max(0.5, round * part)} ${round}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />}</Svg>
+      {children}
+    </View>
+  );
+}
+/** The meal on a plate, drawn from its foods. A bowl icon stands in when none of them has a picture. */
+export function FoodPic({ ids, size = 64, tint = 'peach' }: { ids: (string | undefined)[]; size?: number; tint?: Tint }) {
+  const key = ids.join(); const nodes = useMemo(() => dish(key.split(',')), [key]);
+  return <View accessible={false} style={{ width: size, height: size, borderRadius: size * 0.3, backgroundColor: C[tint], alignItems: 'center', justifyContent: 'center' }}>{nodes ? <Svg width={size - 8} height={size - 8} viewBox="-50 -48 100 100"><Nodes nodes={nodes} /></Svg> : <Icon name="food" color={C.ink} />}</View>;
+}
+const PAPER = ['#FF7D5C', '#2A50B8', '#FFD978', '#1F9D6B', '#9C86E8', '#FF9EBB'];
+/** Paper falling once, for about three seconds. Nothing at all for anyone who has reduced motion on. */
+export function Confetti({ height }: { height: number }) {
+  const still = useStill(); const [w, setW] = useState(0); const [t, setT] = useState(0);
+  useEffect(() => { if (still) return; const from = Date.now(); const id = setInterval(() => { const x = (Date.now() - from) / 1000; setT(x); if (x > 3.4) clearInterval(id); }, 40); return () => clearInterval(id); }, [still]);
+  const on = !still && t > 0 && t < 3.4;
+  return (
+    <View accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden onLayout={(e) => setW(e.nativeEvent.layout.width)} style={[StyleSheet.absoluteFill, { left: -20, right: -20, pointerEvents: 'none' }]}>
+      {on && w > 0 && <Svg width={w} height={height}>{Array.from({ length: 34 }, (_, i) => {
+        const wait = (i % 9) * 0.07; const q = t - wait; if (q < 0) return null; const y = -24 + q * (78 + ((i * 37) % 60)) + 18 * q * q; if (y > height + 20) return null;
+        const x = ((i * 61) % 100) / 100 * w + Math.sin(q * 3 + i) * 12; return <Rect key={i} x={-4.5} y={-7} width={9} height={i % 3 ? 14 : 9} rx={i % 3 ? 2.5 : 4.5} fill={PAPER[i % PAPER.length]} opacity={Math.min(1, (3.4 - t) / 0.7)} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${Math.round(q * 190 + i * 40)}) scale(${(0.35 + 0.65 * Math.abs(Math.cos(q * 4 + i))).toFixed(2)} 1)`} />; })}</Svg>}
+    </View>
+  );
+}
+/** Grows in after a moment, for the day she just finished. */
+export function PopIn({ children, wait = 700 }: { children: ReactNode; wait?: number }) {
+  const still = useStill(); const [v] = useState(() => new Animated.Value(0));
+  useEffect(() => { if (still) { v.setValue(1); return; } v.setValue(0); const a = Animated.sequence([Animated.delay(wait), Animated.spring(v, { toValue: 1, friction: 4, tension: 90, useNativeDriver: Platform.OS !== 'web' })]); a.start(); return () => a.stop(); }, [still, v, wait]);
+  return <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ scale: v }] }]}>{children}</Animated.View>;
+}
 /** A wavy ring that fills as she holds. */
 export function Ring({ part, size, children }: { part: number; size: number; children: ReactNode }) {
   const r = size / 2 - 16; const m = size / 2; const wave = (t0: number, t1: number, a: number) => { const n = Math.max(2, Math.ceil((t1 - t0) * 40)); let d = ''; for (let i = 0; i <= n; i++) { const t = t0 + ((t1 - t0) * i) / n; const q = r + a * Math.sin(24 * t); d += `${i ? 'L' : 'M'}${(m + q * Math.sin(t)).toFixed(1)} ${(m - q * Math.cos(t)).toFixed(1)}`; } return d; };
@@ -260,8 +315,11 @@ const ICONS = {
   play: 'M8 5.5v13l10.5-6.5z', progress: 'M4 18l5-6 4 3 7-9M15 6h5v5', coach: 'M4 5h16v11h-9l-4 4v-4H4z', profile: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 20c1-4 4-5 8-5s7 1 8 5',
   tick: 'M5 12l5 5 9-10', close: 'M6 6l12 12M18 6L6 18', plus: 'M12 6v12M6 12h12', minus: 'M6 12h12', back: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7', down: 'M5 9l7 7 7-7', up: 'M5 15l7-7 7 7', food: 'M3.5 12h17a8.5 8.5 0 0 1-17 0zM8.5 20.5h7M9 3.5c-1.3 1.5 1.3 3 0 4.5M14.5 3.5c-1.3 1.5 1.3 3 0 4.5', send: 'M5 12h14M13 6l6 6-6 6',
   voice: 'M4 10v4h4l5 4V6L8 10zM16 9c1.5 2 1.5 4 0 6M19 7c3 3 3 7 0 10', mute: 'M4 10v4h4l5 4V6L8 10zM16 9.5l5 5M21 9.5l-5 5',
+  save: 'M12 3.5v11M7.5 10.5l4.5 4.5 4.5-4.5M4.5 15v3.5a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V15', calendar: 'M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM4 10h16M8.5 3v4M15.5 3v4', bell: 'M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5h4', brush: 'M19.5 4.5c-5 1.5-9 5-10.5 8l2.5 2.5c3-1.500 6.500-5.500 8-10.500zM8 13.500c-2.500 0-3.500 2-3.500 3.500 0 1.500-1 2-1.500 2.500 3 1 7.500 0 7.500-3.500',
+  rest: 'M12 20s-7.500-4.500-7.500-10A4.300 4.300 0 0 1 12 7.300 4.300 4.300 0 0 1 19.500 10c0 5.500-7.500 10-7.500 10z', list: 'M9 6.500h11M9 12h11M9 17.500h11M4.500 6.500h.01M4.500 12h.01M4.500 17.500h.01', tag: 'M4 5h7l9 9-6.500 6.500L4.500 11.500zM8.200 8.700h.01', idea: 'M9 17c0-2.500-3-3.500-3-7.500a6 6 0 0 1 12 0c0 4-3 5-3 7.500zM10 20.500h4',
   sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4', moon: 'M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z',
 } as const;
+export type IconName = keyof typeof ICONS;
 export const Icon = ({ name, color, size = 24, w = 2.2 }: { name: keyof typeof ICONS; color: string; size?: number; w?: number }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24"><Path d={ICONS[name]} stroke={color} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" fill="none" /></Svg>
 );

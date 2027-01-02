@@ -11,7 +11,7 @@ import { canRemind, syncReminders } from '../reminders';
 import { removeAllStills } from '../files';
 import { BackupHelp, RestoreBackup, Steps, SAVE_STEPS } from '../ui/Backup';
 import { forgetCopies, getState, update, useStore } from '../store';
-import { Btn, C, Card, Face, FONT, Icon, IconBtn, Pick, Row, Scene, scrollToTop, Step, T, Toggle, font } from '../ui/kit';
+import { Btn, C, Card, Face, FONT, Icon, IconBtn, IconName, LangToggle, Tint, Pick, Row, Scene, scrollToTop, Step, T, Toggle, font } from '../ui/kit';
 import { confirm, notify } from '../notify';
 import { FIGURE_NAMES, FigureKind, look, Skin, SKIN_NAMES } from '../ui/theme';
 import { Ask } from '../ui/Ask';
@@ -101,6 +101,7 @@ const fail = (title: string) => (e: unknown) => notify(title, e instanceof Error
 
 type Part = 'backup' | 'plan' | 'exercises' | 'food' | 'reminders' | 'look';
 const PARTS: Record<Part, string> = { backup: 'Backup', plan: 'My plan', exercises: 'Exercises and equipment', food: 'Food and weight', reminders: 'Workout reminders', look: 'Appearance and coaching' };
+const LOOKS: Record<Part, [IconName, Tint]> = { backup: ['save', 'mint'], plan: ['calendar', 'sky'], exercises: ['today', 'peach'], food: ['food', 'butter'], reminders: ['bell', 'lilac'], look: ['brush', 'sky'] };
 /** A short menu, so each setting is one tap away instead of somewhere down a long page. */
 export function Profile() {
   const s = useStore(); const p = s.profile!; const [part, setPart] = useState<Part | null>(null);
@@ -117,9 +118,10 @@ export function Profile() {
   };
   return (
     <View style={{ gap: 12 }}>
-      <Row style={{ justifyContent: 'flex-start', marginBottom: 8 }}><Face size={64} /><T s="title" style={{ flex: 1 }}>Profile</T></Row>
+      <Row style={{ justifyContent: 'flex-start', marginBottom: 8 }}><Face size={60} /><T s="title" style={{ flex: 1 }}>Profile</T><LangToggle /></Row>
       {(Object.keys(PARTS) as Part[]).map((k) => (
-        <Pressable key={k} accessibilityRole="button" accessibilityLabel={tr(PARTS[k])} onPress={() => open(k)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 78, paddingHorizontal: 20, paddingVertical: 14, borderRadius: 28, backgroundColor: k !== 'backup' ? C.card : old ? C.butter : C.mint, opacity: pressed ? 0.75 : 1 })}>
+        <Pressable key={k} accessibilityRole="button" accessibilityLabel={tr(PARTS[k])} onPress={() => open(k)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 78, paddingHorizontal: 16, paddingVertical: 14, borderRadius: 28, backgroundColor: k !== 'backup' ? C.card : old ? C.butter : C.mint, opacity: pressed ? 0.75 : 1 })}>
+          <View style={{ width: 46, height: 46, borderRadius: 17, backgroundColor: k === 'backup' ? C.card : C[LOOKS[k][1]], alignItems: 'center', justifyContent: 'center' }}><Icon name={LOOKS[k][0]} color={C.ink} w={2} /></View>
           <View style={{ flex: 1, gap: 2 }}><T s="lead" b>{PARTS[k]}</T><T s="small" c={k === 'backup' ? C.ink : C.soft}>{about[k]}</T></View><Icon name="next" color={C.soft} />
         </Pressable>))}
       {Platform.OS !== 'web' && <Btn kind="text" label="iPhone settings" onPress={() => { void Linking.openSettings(); }} />}

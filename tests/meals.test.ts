@@ -3,7 +3,9 @@ import { addDays, dayKey, proteinGoal, targetFor, trendKg } from '../src/coach/b
 import { ideas } from '../src/coach/ideas';
 import { dayTotal, planAhead, planDay, shopping, swapMeal, withDay } from '../src/coach/mealplan';
 import { EMPTY, parseState, State } from '../src/coach/state';
-import { foodById, ate } from '../src/food';
+import { foodById, ate, FOODS } from '../src/food';
+import { PANTRY } from '../src/coach/mealplan';
+import { dish, hasArt } from '../src/ui/foodart';
 import { holds, parts, PARTS, portions, Skip, SKIPS, suits, unknownIds } from '../src/food/limits';
 import { kcalOf, plate, proteinOf, RECIPES, recipeById, recipesFor, Slot } from '../src/food/recipes';
 
@@ -18,6 +20,10 @@ describe('recipes', () => {
   });
   it('numbers in the steps match in both languages', () => { const n = (t: string[]) => (t.join(' ').match(/\d+/g) ?? []).sort().join(); for (const r of RECIPES) expect(n(r.stepsZh), r.id).toBe(n(r.steps)); });
   it('poultry is cooked to 165°F', () => { for (const r of RECIPES) if (r.items.some(([id]) => ['chicken-breast', 'turkey'].includes(id)) && r.id !== 'chicken-wrap') expect(r.steps.join(' '), r.id).toMatch(/165°F/); });
+});
+it('every recipe has a picture that shows at least its two main foods', () => {
+  for (const r of RECIPES) { const ids = r.items.map(([id]) => id); expect(dish(ids), r.id).toBeTruthy(); const drawn = ids.filter((id) => !PANTRY.includes(id) || id === 'peanut-butter'); expect(drawn.filter((id) => !hasArt(id)), r.id).toEqual([]); }
+  expect(dish(['pizza', undefined])).toBeNull(); for (const f of FOODS) expect(JSON.stringify(dish([f.id])) ?? '', f.id).not.toMatch(/NaN|undefined/);
 });
 describe('what she does not eat', () => {
   it('only names foods that exist', () => expect(unknownIds()).toEqual([]));

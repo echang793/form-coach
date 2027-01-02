@@ -6,10 +6,10 @@ import { ENGINE_VERSION } from '../engine/analyze';
 import { FORMS } from '../engine/forms';
 import { Analysis, FormId } from '../engine/types';
 import { update, useStore } from '../store';
-import { Btn, C, Card, Fit, Meter, Pick, Row, Rule, Scene, scrollToTop, Seg, Step, StillView, T, Tint, Trend, when } from '../ui/kit';
+import { Btn, C, Card, EditBtn, Fit, Meter, Pick, Row, Rule, Scene, scrollToTop, Seg, Step, StillView, T, Tint, Trend, when } from '../ui/kit';
 import { LYING } from '../ui/moves';
 import { ShareCard } from '../ui/Share';
-import { BestRow, Thumb } from './Today';
+import { BestRow, LastWeek, Thumb } from './Today';
 import { removeAnalysis, Result } from './Check';
 import { confirm } from './Profile';
 import { PullupPlan } from './PullupPlan';
@@ -23,7 +23,7 @@ export function Progress({ goCheck }: { goCheck: () => void }) {
   const forms = [...new Set(mine.map((a) => a.form))];
   const [picked, setPicked] = useState<FormId | null>(null);
   const [view, setView] = useState<'weight' | 'goals' | 'form' | 'workouts'>(s.body ? 'weight' : mine.length ? 'form' : 'goals');
-  const [open, setOpen] = useState<Analysis | null>(null);
+  const [open, setOpen] = useState<Analysis | null>(null); const [editing, setEditing] = useState(false);
   useEffect(scrollToTop, [open]);
   if (open) return <Result a={s.analyses.find((a) => a.id === open.id) ?? open} onDone={() => setOpen(null)} />;
   const form = picked && forms.includes(picked) ? picked : forms[forms.length - 1];
@@ -41,7 +41,7 @@ export function Progress({ goCheck }: { goCheck: () => void }) {
       <Seg options={(s.body ? { weight: 'Weight', goals: 'Goals', form: 'Form', workouts: 'Workouts' } : { goals: 'Goals', form: 'Form', workouts: 'Workouts' }) as Record<typeof view, string>} value={view} onChange={setView} />
       {view === 'weight' && s.body && <WeightView />}
       {view === 'goals' && <><PullupPlan /><Goals /></>}
-      {view === 'workouts' && <History />}
+      {view === 'workouts' && <><LastWeek /><History /></>}
       {view === 'form' && (!now ? <View style={{ gap: 16 }}><Scene form="plank" tint="peach" height={200} /><T s="lead">Your first form check will show up here. After two, you can compare them side by side.</T><Btn label="Check my form" onPress={goCheck} /></View> : <>
         {forms.length > 1 && <Pick options={Object.fromEntries(forms.map((f) => [f, FORMS[f].name])) as Record<FormId, string>} value={[form]} onChange={([f]) => setPicked(f)} />}
         {list.length > 1 && start.stills[0] && now.stills[0] && <Card>
@@ -62,9 +62,9 @@ export function Progress({ goCheck }: { goCheck: () => void }) {
             </Card>
           );
         })}
-        <Card><T s="head">All {FORMS[form].name.toLowerCase()} checks</T>
+        <Card><Row><T s="head" style={{ flex: 1 }}>All {FORMS[form].name.toLowerCase()} checks</T><EditBtn on={editing} set={setEditing} what="form checks" /></Row>
         {[...list].reverse().map((a) => { const n = a.checks.filter((c) => c.status === 'fix').length; return (
-          <Row key={a.id}><View style={{ flex: 1 }}><T b>{when(a.date)}</T><T s="small" c={C.soft}>{amount(a)}, {n ? `${n} to work on` : 'no corrections'}</T></View><Btn kind="text" label="Open" onPress={() => setOpen(a)} /><Btn kind="text" label="Delete" onPress={() => confirm('Delete this form check?', 'Its pictures are deleted too.', 'Delete', () => removeAnalysis(a))} /></Row>); })}</Card>
+          <Row key={a.id}><View style={{ flex: 1 }}><T b>{when(a.date)}</T><T s="small" c={C.soft}>{amount(a)}, {n ? `${n} to work on` : 'no corrections'}</T></View>{editing ? <Btn kind="text" label="Delete" onPress={() => confirm('Delete this form check?', 'Its pictures are deleted too.', 'Delete', () => removeAnalysis(a))} /> : <Btn kind="text" label="Open" onPress={() => setOpen(a)} />}</Row>); })}</Card>
       </>)}
       {view === 'workouts' && lifts.length > 0 && <Card><T s="head">Weights</T>{lifts.map((l) => <View key={l.id} style={{ gap: 6 }}><Row><T b>{byId(l.id)?.name}</T><T>{l.tops[0]} to {l.tops[l.tops.length - 1]} {s.profile!.units}</T></Row><Trend points={l.tops} height={60} minSpan={10} /></View>)}</Card>}
     </View>

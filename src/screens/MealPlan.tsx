@@ -10,7 +10,7 @@ import { notify } from '../notify';
 import { getState, newId, update, useStore } from '../store';
 import { Ask } from '../ui/Ask';
 import { num, shortDate } from '../ui/inputs';
-import { Btn, C, Card, Icon, IconBtn, Pick, Row, scrollToTop, Seg, T } from '../ui/kit';
+import { Btn, C, Card, FoodPic, Icon, IconBtn, Pick, Row, scrollToTop, Seg, T, Tint } from '../ui/kit';
 
 const set = (key: string, f: (key: string) => PlannedMeal[]) => update((o) => ({ ...o, mealPlan: withDay(o, key, f(key)) }));
 /** Logs a planned meal as eaten, like any other meal. */
@@ -19,13 +19,14 @@ export function eatPlanned(key: string, at: number) {
   const meal: Meal = { id: newId(), date: new Date().toISOString(), items: plate(r, m.x) };
   update((o) => ({ ...o, meals: [...o.meals, meal], mealPlan: withDay(o, key, o.mealPlan[key].map((x, i) => (i === at ? { ...x, eaten: true as const } : x))) }));
 }
+const PLATE: Record<PlannedMeal['slot'], Tint> = { breakfast: 'butter', lunch: 'mint', dinner: 'sky', snack: 'peach' };
 /** One planned meal. Tapping it opens the ingredients and steps. */
 export function MealRow({ m, at, day, brief }: { m: PlannedMeal; at: number; day: string; brief?: boolean }) {
   const [open, setOpen] = useState(false); const r = recipeById(m.id); if (!r) return null; const items = plate(r, m.x); const today = day === dayKey(new Date());
   return (
     <View style={{ gap: 10 }}>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} aria-expanded={open} accessibilityLabel={`${tr(SLOTS[m.slot])}: ${recipeName(r)}`} onPress={() => setOpen(!open)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 }}>
-        <View style={{ flex: 1, gap: 2 }}><T s="small" b c={C.primary}>{SLOTS[m.slot]}</T><T raw s="lead" b style={{ lineHeight: 23 }}>{recipeName(r)}</T><T s="small" c={C.soft}>{num(kcalOf(items))} cal, {Math.round(proteinOf(items))} g protein</T></View>
+        <FoodPic ids={items.map((a) => a.id)} size={72} tint={PLATE[m.slot]} /><View style={{ flex: 1, gap: 2 }}><T s="small" b c={C.primary}>{SLOTS[m.slot]}</T><T raw s="lead" b style={{ lineHeight: 23 }}>{recipeName(r)}</T><T s="small" c={C.soft}>{num(kcalOf(items))} cal, {Math.round(proteinOf(items))} g protein</T></View>
         {m.eaten ? <Icon name="tick" color={C.good} w={3} /> : <Icon name={open ? 'up' : 'down'} color={C.soft} />}
       </Pressable>
       {open && <View style={{ gap: 12, backgroundColor: C.wash, borderRadius: 20, padding: 14 }}>

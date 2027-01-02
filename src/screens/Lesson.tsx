@@ -8,7 +8,7 @@ import { FORMS } from '../engine/forms';
 import { FormId } from '../engine/types';
 import { useStore } from '../store';
 import { hush, say } from '../voice';
-import { LangToggle, Btn, C, Card, FONT, Icon, IconBtn, Row, Scene, sceneHeight, T, useStill, Versus, font } from '../ui/kit';
+import { Btn, C, Card, FONT, Icon, IconBtn, Row, Scene, sceneHeight, T, useStill, Versus, font } from '../ui/kit';
 import { formOf, kindOf, lessonBeats, moveAt, repSeconds, wrongFor } from '../ui/moves';
 
 type Mode = 'guide' | 'loop' | 'still';
@@ -49,7 +49,7 @@ export function Lesson({ id, onClose, onCheck }: { id: string; onClose: () => vo
       <SafeAreaProvider><SafeAreaView style={{ flex: 1, backgroundColor: C.sky }} edges={['top']}>
         <ScrollView ref={scroll} contentContainerStyle={{ padding: 20, paddingBottom: 44, gap: 16, width: '100%', maxWidth: 520, alignSelf: 'center' }}>
           <Row><T s="title" style={{ flex: 1 }}>{ex?.name ?? FORMS[id as FormId].name}</T><IconBtn name="close" label="Close lesson" onPress={onClose} /></Row>
-          <LangToggle ground={C.card} /><View><Scene form={id} tint="sky" height={sceneHeight(id, 340, 230)} bare plant={false} time={t} /></View>
+          <View><Scene form={id} tint="sky" height={sceneHeight(id, 340, 230)} bare plant={false} time={t} /></View>
           <Card style={{ gap: 14 }}>
             <View accessibilityLiveRegion="polite" style={{ minHeight: 104, gap: 6 }}>
               {now >= 0 ? <><T s="small" b c={C.primary}>Step {now + 1} of {lesson.steps.length}{breath ? `, breathe ${breath}` : ''}</T><T s="lead" b>{lesson.steps[now]}</T></> : <T s="lead" b>{kind === 'hold' ? 'This is the position to hold.' : 'This is the full movement. Keep a steady pace.'}</T>}

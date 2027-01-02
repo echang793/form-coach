@@ -6,11 +6,12 @@ import { State } from '../coach/state';
 import { copy, dayBefore, isSaved, mealId, usual } from '../coach/meals';
 import { foodById, foodName, ate, portion, proteinIn, readMeal, stepOf, withGrams } from '../food';
 import { portions } from '../food/limits';
+import { PANTRY } from '../coach/mealplan';
 import { MealPlan, MealRow } from './MealPlan';
 import { canPhoto, Guess, guessFood, pickPhoto } from '../food/photo';
 import { getLang, tr } from '../i18n';
 import { newId, update, useStore } from '../store';
-import { Btn, C, Card, FONT, font, IconBtn, Meter, Row, scrollToTop, T } from '../ui/kit';
+import { Btn, C, Card, Dial, FONT, font, FoodPic, Icon, IconBtn, NavCard, NavRow, Row, scrollToTop, T } from '../ui/kit';
 import { longDate, num, Num, shortDate, WeightField, weightText } from '../ui/inputs';
 
 /** Help for anyone whose eating looks far too low. */
@@ -25,11 +26,11 @@ export function FoodCard({ open }: { open: () => void }) {
   const last = [...s.weights].sort((a, b) => b.date.localeCompare(a.date))[0]; const due = !last || daysBetween(last.date, dayKey(new Date())) >= 3;
   return (
     <Card>
-      <Row><T s="head">Food today</T><T b>{num(d.eaten)} of {num(target)} cal</T></Row>
-      <Meter value={d.eaten} of={target} label={tr('Calories today')} tint="sky" color={C.primary} />
-      {d.eaten > 0 && <T s="small" c={C.soft}>{sumProtein(s.meals.filter((m) => dayKey(m.date) === dayKey(new Date())).flatMap((m) => m.items))} of about {proteinGoal(s.body!, trendKg(s))} g protein</T>}
+      <Pressable accessibilityRole="button" accessibilityLabel={tr(d.closed ? 'See your food log' : 'Log what you ate')} onPress={open} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 16, opacity: pressed ? 0.7 : 1 })}>
+        <Dial value={d.eaten} of={target} label="Calories today" size={68} w={9} color={C.primary} track={C.sky}><Icon name="food" color={C.ink} size={26} w={2} /></Dial>
+        <View style={{ flex: 1, gap: 2 }}><T s="head">Food today</T><T>{num(d.eaten)} of {num(target)} cal</T>{d.eaten > 0 ? <T s="small" c={C.soft}>{sumProtein(s.meals.filter((m) => dayKey(m.date) === dayKey(new Date())).flatMap((m) => m.items))} of about {proteinGoal(s.body!, trendKg(s))} g protein</T> : <T s="small" c={C.soft}>Log what you ate</T>}</View><Icon name="next" color={C.soft} size={20} />
+      </Pressable>
       {care && <Care />}
-      <Btn kind="line" label={d.closed ? 'See your food log' : 'Log what you ate'} onPress={open} />
       {due && <WeighIn units={p.units} />}
     </Card>
   );
@@ -53,7 +54,7 @@ function Ideas({ add, close }: { add: (items: Ate[]) => void; close: () => void 
     <Card>
       <Row><T s="head" style={{ flex: 1 }}>What could I eat next?</T><IconBtn name="close" label="Close ideas" bg={C.wash} size={44} onPress={close} /></Row>
       <T>{left < 150 ? "You're close to today's number. If you're still hungry, eat something." : protein > 5 ? `About ${num(left)} calories and ${protein} g of protein to go today.` : `About ${num(left)} calories to go today. You already have enough protein.`}</T>
-      {list.map((x) => <Row key={mealId(x.items)}><View style={{ flex: 1 }}><T raw b>{names(x.items)}</T><T s="small" c={C.soft}>{num(sumKcal(x.items))} cal, {sumProtein(x.items)} g protein</T>{x.hers && <T s="small" c={C.good}>You've had this before</T>}</View><IconBtn name="plus" label={`Add ${names(x.items)}`} bg={C.sky} size={44} onPress={() => add(x.items)} /></Row>)}
+      {list.map((x) => <Row key={mealId(x.items)}><FoodPic ids={x.items.map((i) => i.id)} /><View style={{ flex: 1 }}><T raw b>{names(x.items.filter((i) => !i.id || !PANTRY.includes(i.id)))}</T><T s="small" c={C.soft}>{num(sumKcal(x.items))} cal, {sumProtein(x.items)} g protein</T>{x.hers && <T s="small" c={C.good}>You've had this before</T>}</View><IconBtn name="plus" label={`Add ${names(x.items)}`} bg={C.sky} size={44} onPress={() => add(x.items)} /></Row>)}
       {list.length > 0 && <T s="small" c={C.soft}>If you have an allergy, check every label yourself.</T>}
     </Card>
   );
@@ -103,27 +104,26 @@ export function Food() {
     const all = [...items, ...known.map((u) => asFood({ name: u.name, kcal: Math.round(u.kcal!), ...(u.p !== null ? { p: u.p } : {}) }))]; const at = key === today ? new Date().toISOString() : new Date(`${key}T12:00:00`).toISOString();
     update((o) => ({ ...o, meals: [...o.meals, { id: newId(), date: at, items: all }], myFoods: remember(o.myFoods, known.map((u) => ({ name: u.name, kcal: Math.round(u.kcal!), ...(u.p !== null ? { p: u.p } : {}) }))) })); setItems([]); setUnknown([]); setTried(false); setPhoto('idle'); setGuesses([]);
   };
-  const planned = key === today ? (s.mealPlan[today] ?? []).map((m, at) => ({ m, at })).filter((x) => !x.m.eaten) : []; const fruit = portions(foods);
+  const planned = key === today ? (s.mealPlan[today] ?? []).map((m, at) => ({ m, at })).filter((x) => !x.m.eaten) : []; const fruit = portions(foods); const goal = proteinGoal(s.body!, trendKg(s));
   const edit = (i: number, v: Ate | null) => setItems(v ? items.map((x, j) => (j === i ? v : x)) : items.filter((_, j) => j !== i));
+  const canAsk = key === today && !d.closed && !items.length;
   if (planning) return <MealPlan back={() => { setPlanning(false); scrollToTop(); }} />;
   return (
     <View style={{ gap: 16 }}>
-      <T s="title">Food</T>
-      <Row><Btn kind="text" label="Day before" onPress={() => setKey(addDays(key, -1))} /><T b>{key === today ? 'Today' : key === addDays(today, -1) ? 'Yesterday' : shortDate(key)}</T><Btn kind="text" label="Day after" disabled={key === today} onPress={() => setKey(addDays(key, 1))} /></Row>
+      <Row><T s="title">Food</T><View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><IconBtn name="back" label="Day before" size={44} onPress={() => setKey(addDays(key, -1))} /><T b style={{ minWidth: 84, textAlign: 'center' }}>{key === today ? 'Today' : key === addDays(today, -1) ? 'Yesterday' : shortDate(key)}</T><IconBtn name="next" label="Day after" size={44} disabled={key === today} onPress={() => setKey(addDays(key, 1))} /></View></Row>
       <Card>
-        <T s="title">{num(d.eaten)}</T><T>calories eaten, of about {num(target)}</T>
-        <Meter value={d.eaten} of={target} label={tr('Calories eaten')} tint="sky" color={C.primary} />
-        <Row><T b>Protein</T><T b>{protein} of about {proteinGoal(s.body!, trendKg(s))} g</T></Row>
-        <Meter value={protein} of={proteinGoal(s.body!, trendKg(s))} label={tr('Protein today')} tint="peach" color={C.coral} />
-        <Row><T b>Fruit and vegetables</T><T b>{fruit} of 5 portions</T></Row>
-        <Meter value={fruit} of={5} label={tr('Fruit and vegetables today')} tint="mint" color={C.good} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
+          <Dial value={d.eaten} of={target} label="Calories eaten" size={152} w={15} color={C.primary} track={C.sky}><T s="title" style={{ fontSize: 34, lineHeight: 38 }}>{num(d.eaten)}</T><T s="small" c={C.soft}>of {num(target)} cal</T></Dial>
+          <View style={{ flex: 1, gap: 18 }}>
+            {([['Protein', 'Protein today', protein, goal, `${protein} of ${goal} g`, C.coral, C.peach], ['Fruit and vegetables', 'Fruit and vegetables today', fruit, 5, `${fruit} of 5 portions`, C.good, C.mint]] as const).map(([name, about, value, of, text, color, track]) => <View key={name} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Dial value={value} of={of} label={about} size={46} w={8} color={color} track={track} /><View style={{ flex: 1 }}><T s="small" b style={{ lineHeight: 18 }}>{name}</T><T s="small" c={C.soft}>{text}</T></View></View>)}
+          </View>
+        </View>
         {unsure > 0 && <T s="small" c={C.soft}>Foods without a protein number aren't in the protein total.</T>}
         <T s="small">{d.moved ? `Your body uses about ${num(d.used)} this day, with ${num(d.moved)} from your workout.` : `Your body uses about ${num(d.used)} this day.`}</T>
         {d.closed && <T b>{d.eaten < floorFor(s.body!) * 0.8 ? "That's low for a whole day. Add anything you missed, and eat if you're hungry." : left > 150 ? `You finished ${num(left)} under your plan.` : left < -150 ? `You finished ${num(-left)} over. One day doesn't change much, so carry on as normal tomorrow.` : 'Right on plan.'}</T>}
       </Card>
       {care && <Care />}
       {planned.length > 0 && <Card style={{ gap: 16 }}><T s="head">Planned for today</T>{planned.map(({ m, at }) => <MealRow key={`${m.slot}${m.id}`} m={m} at={at} day={today} brief />)}</Card>}
-      <Btn kind="line" label="Meal plan and shopping list" onPress={() => { setPlanning(true); scrollToTop(); }} />
       <Card>
         <T s="head">What did you eat?</T>
         <TextInput accessibilityLabel={tr('What you ate')} multiline value={text} onChangeText={setText} maxLength={300} placeholder={tr('A bowl of rice and chicken with lettuce')} placeholderTextColor={C.soft} style={{ backgroundColor: C.wash, borderRadius: 20, padding: 16, minHeight: 84, fontSize: 17, ...font(FONT.body), color: C.ink, textAlignVertical: 'top' }} />
@@ -138,12 +138,17 @@ export function Food() {
         </View>}
         {tried && !items.length && !unknown.length && <T>I didn't find a food in that. Try naming it, such as "two eggs and toast".</T>}
       </Card>
-      {label ? <FromLabel close={() => setLabel(false)} done={(f) => { update((o) => ({ ...o, myFoods: remember(o.myFoods, [f]) })); setItems([...items, asFood(f)]); setLabel(false); }} /> : <Btn kind="text" label="Add from a label" onPress={() => setLabel(true)} style={{ alignSelf: 'flex-start' }} />}
-      {key === today && !d.closed && !items.length && (stuck ? <Ideas add={again} close={() => setStuck(false)} /> : <Btn kind="line" label="What could I eat next?" onPress={() => setStuck(true)} />)}
+      {label && <FromLabel close={() => setLabel(false)} done={(f) => { update((o) => ({ ...o, myFoods: remember(o.myFoods, [f]) })); setItems([...items, asFood(f)]); setLabel(false); }} />}
+      {stuck && canAsk && <Ideas add={again} close={() => setStuck(false)} />}
+      <NavCard>
+        <NavRow icon="list" tint="sky" label="Meal plan and shopping list" onPress={() => { setPlanning(true); scrollToTop(); }} />
+        {canAsk && !stuck && <NavRow icon="idea" tint="butter" label="What could I eat next?" onPress={() => setStuck(true)} />}
+        {!label && <NavRow icon="tag" tint="lilac" label="Add from a label" onPress={() => setLabel(true)} />}
+      </NavCard>
       {(before.length > 0 || often.length > 0 || s.favorites.length > 0) && <Card>
         <T s="head">Eat it again</T>
         {before.length > 0 && !items.length && <Btn kind="line" label={key === today ? 'Same as yesterday' : 'Same as the day before'} onPress={() => again(before)} />}
-        {s.favorites.map((f) => <Row key={f.id}><View style={{ flex: 1 }}><T raw b>{names(f.items)}</T><T s="small" c={C.soft}>{num(sumKcal(f.items))} cal, {sumProtein(f.items)} g protein</T></View><IconBtn name="plus" label={`Add ${names(f.items)}`} bg={C.sky} size={44} onPress={() => again(f.items)} /><IconBtn name="close" label={`Forget ${names(f.items)}`} bg={C.wash} size={44} onPress={() => keep(f.items)} /></Row>)}
+        {s.favorites.map((f) => <Row key={f.id}><FoodPic ids={f.items.map((i) => i.id)} size={56} tint="sky" /><View style={{ flex: 1 }}><T raw b>{names(f.items)}</T><T s="small" c={C.soft}>{num(sumKcal(f.items))} cal, {sumProtein(f.items)} g protein</T></View><IconBtn name="plus" label={`Add ${names(f.items)}`} bg={C.sky} size={44} onPress={() => again(f.items)} /><IconBtn name="close" label={`Forget ${names(f.items)}`} bg={C.wash} size={44} onPress={() => keep(f.items)} /></Row>)}
         {often.length > 0 && <><T b>Recent meals</T><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{often.map((m) => <Pressable key={mealId(m)} accessibilityRole="button" accessibilityLabel={tr(`Add ${names(m)}`)} onPress={() => again(m)} style={({ pressed }) => ({ maxWidth: '100%', minHeight: 46, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 23, backgroundColor: C.wash, opacity: pressed ? 0.7 : 1 })}><T raw numberOfLines={2}>{names(m)}</T></Pressable>)}</View></>}
       </Card>}
       {(items.length > 0 || unknown.length > 0) && <Card>

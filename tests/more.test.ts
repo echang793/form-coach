@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { workoutKcal } from '../src/coach/body';
 import { byId, hurtBy, LIBRARY } from '../src/coach/library';
 import { allowed, nextSession, todaySession } from '../src/coach/planner';
+import { drawMove } from '../src/ui/moves';
+import { look } from '../src/ui/theme';
 import { READY, readySession } from '../src/coach/ready';
 import { EMPTY, Profile, State, Workout } from '../src/coach/state';
 
@@ -26,5 +28,6 @@ it('abs, stretches and cardio vary over the weeks while the main lifts stay', ()
   for (let i = 0; i < 24; i++) { const n = nextSession(s, now); for (const x of n.items) (seen[x.ex.pattern] ??= new Set()).add(x.ex.id); s = { ...s, workouts: [...s.workouts, { id: `${i}`, date: new Date(now).toISOString(), title: n.title, kind: n.kind, slot: n.slot, exercises: n.items.map((x) => ({ id: x.ex.id, effort: 'ok', sets: [{ reps: x.reps, weight: 20, done: true }] })) }] }; now += 2 * 86400000; }
   expect(seen.core.size).toBeGreaterThanOrEqual(4); expect(seen.mobility.size).toBeGreaterThanOrEqual(5); expect(seen.cardio.size).toBeGreaterThanOrEqual(3); expect(seen.push.size).toBeLessThanOrEqual(2); expect(seen.hinge.size).toBe(1);
 });
+it('the finish jump is drawn safely for both figures', () => { for (const k of ['woman', 'man'] as const) for (let e = 0; e <= 1; e += 0.1) expect(JSON.stringify(drawMove('celebrate', e, look('tan', 'light', k)).nodes)).not.toMatch(/null|NaN/); expect(byId('celebrate')).toBeUndefined(); });
 it('pain in one exercise rests its close relatives', () => { expect(hurtBy('kickback')).toContain('pushdown'); expect(hurtBy('bulgarian')).toContain('reverse-lunge'); expect(hurtBy('curl')).toContain('hammer-curl'); expect(hurtBy('db-floor-press')).toContain('db-bench-press'); });
 it('every exercise can be swapped for, or is listed in a group', () => { for (const e of LIBRARY) expect(['squat', 'lunge', 'push', 'pull', 'hinge', 'glute', 'calf', 'core', 'overhead', 'arms', 'triceps', 'complex', 'mobility', 'cardio']).toContain(e.pattern); });

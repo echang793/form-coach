@@ -7,7 +7,7 @@ import { addDays, Body, currentPlan, dayKey, daysBetween, fromKey, Plan, protein
 import { tr } from '../i18n';
 import { change, due, EVERY, fits, fromLength, hiddenProgress, lengthText, Measure, SAME, toLength } from '../coach/measure';
 import { update, useStore } from '../store';
-import { Btn, C, Card, Fit, Row, T, Trend } from '../ui/kit';
+import { Btn, C, Card, EditBtn, Fit, Row, T, Trend } from '../ui/kit';
 import { longDate, num, Num, shortDate, weightText } from '../ui/inputs';
 import { PlanCard, Stages } from './BodySetup';
 import { Care, WeighIn } from './Food';
@@ -44,14 +44,14 @@ function FoodWeek() {
 /** Waist and hips, every two weeks at most. A tape shows change that a scale hides. */
 function Tape() {
   const s = useStore(); const units = s.profile!.units; const list = [...s.measures].sort((a, b) => a.date.localeCompare(b.date)); const last = list[list.length - 1]; const now = dayKey(new Date());
-  const [open, setOpen] = useState(false); const [waist, setWaist] = useState<number | null>(null); const [hips, setHips] = useState<number | null>(null);
+  const [open, setOpen] = useState(false); const [editing, setEditing] = useState(false); const [waist, setWaist] = useState<number | null>(null); const [hips, setHips] = useState<number | null>(null);
   const field = (label: string, v: number | null, set: (n: number | null) => void) => <Row><T b>{label}</T><Num bg={C.wash} label={label} unit={units === 'lb' ? 'inches' : 'centimeters'} value={v === null ? null : toLength(v, units)} onChange={(n) => set(n === null ? null : fromLength(n, units))} /></Row>;
   const ok = (waist !== null || hips !== null) && fits(waist) && fits(hips);
   const save = () => { const m: Measure = { date: now, waist, hips }; update((o) => ({ ...o, measures: [...o.measures.filter((x) => x.date !== now), m] })); setOpen(false); setWaist(null); setHips(null); };
   const waists = list.flatMap((m) => (m.waist === null ? [] : [toLength(m.waist, units)]));
   return (
     <Card>
-      <T s="head">Waist and hips</T>
+      <Row><T s="head" style={{ flex: 1 }}>Waist and hips</T>{list.length > 0 && <EditBtn on={editing} set={setEditing} what="measurements" />}</Row>
       {(['waist', 'hips'] as const).map((part) => { const c = change(s, part); const name = part === 'waist' ? 'Your waist' : 'Your hips'; return c && <T key={part}>{Math.abs(c.cm) < SAME ? `${name}: about the same since ${shortDate(c.from)}.` : `${name}: ${lengthText(Math.abs(c.cm), units)} ${c.cm < 0 ? 'smaller' : 'bigger'} since ${shortDate(c.from)}.`}</T>; })}
       {hiddenProgress(s) && <View style={{ backgroundColor: C.mint, borderRadius: 20, padding: 14 }}><T b>The scale barely moved, but your waist did.</T><T>That can mean less fat and more muscle, so keep going.</T></View>}
       {waists.length > 1 && <View accessible accessibilityLabel={tr('Chart of your waist')}><Trend points={waists} minSpan={units === 'lb' ? 2 : 5} /></View>}
@@ -62,12 +62,12 @@ function Tape() {
         <View style={{ flexDirection: 'row', gap: 10 }}><Btn label="Save" disabled={!ok} onPress={save} style={{ flex: 1 }} /><Btn kind="line" label="Cancel" onPress={() => setOpen(false)} style={{ flex: 1 }} /></View>
       </> : due(s) ? <><T c={C.soft}>{last ? 'It has been two weeks, so this is a good time to measure.' : 'Weight can stall while your shape changes. A tape measure every two weeks shows it.'}</T><Btn kind="line" label="Add measurements" onPress={() => setOpen(true)} /></>
         : <T s="small" c={C.soft}>Measure again around {shortDate(addDays(last!.date, EVERY))}. More often than that mostly shows noise.</T>}
-      {[...list].reverse().slice(0, 4).map((m) => <Row key={m.date}><View style={{ flex: 1 }}><T b>{shortDate(m.date)}</T><T s="small">{[m.waist !== null ? `Waist ${lengthText(m.waist, units)}` : '', m.hips !== null ? `Hips ${lengthText(m.hips, units)}` : ''].filter(Boolean).join(', ')}</T></View><Btn kind="text" label="Delete" onPress={() => update((o) => ({ ...o, measures: o.measures.filter((x) => x.date !== m.date) }))} /></Row>)}
+      {[...list].reverse().slice(0, 4).map((m) => <Row key={m.date}><View style={{ flex: 1 }}><T b>{shortDate(m.date)}</T><T s="small">{[m.waist !== null ? `Waist ${lengthText(m.waist, units)}` : '', m.hips !== null ? `Hips ${lengthText(m.hips, units)}` : ''].filter(Boolean).join(', ')}</T></View>{editing && <Btn kind="text" label="Delete" onPress={() => update((o) => ({ ...o, measures: o.measures.filter((x) => x.date !== m.date) }))} />}</Row>)}
     </Card>
   );
 }
 export function WeightView() {
-  const s = useStore(); const b = s.body!; const p = s.profile!; const plan = currentPlan(s); const { care } = targetFor(s); const kg = trendKg(s); const w = week(s); const [all, setAll] = useState(false);
+  const s = useStore(); const b = s.body!; const p = s.profile!; const plan = currentPlan(s); const { care } = targetFor(s); const kg = trendKg(s); const w = week(s); const [all, setAll] = useState(false); const [editing, setEditing] = useState(false);
   const list = [...s.weights].sort((a, c) => c.date.localeCompare(a.date)); const gone = Math.abs(b.startKg - kg); const right = b.goalKg < b.startKg ? kg < b.startKg : kg > b.startKg;
   return (
     <View style={{ gap: 16 }}>
@@ -84,7 +84,7 @@ export function WeightView() {
       {!care && <Tape />}
       <Card><T s="head">Last 7 days</T><T>You logged food on {w.logged} of 7 days.</T>{w.logged > 0 && <FoodWeek />}<T c={C.soft}>{w.average === null ? "Mark a day as finished in your food log, and I'll show your average here." : `On days you finished, you ate about ${num(w.average)} calories on average.`}</T></Card>
       {plan.points.length > 1 && <Stages b={b} p={p} plan={plan} fold />}
-      {list.length > 0 && <Card><T s="head">Weigh-ins</T>{list.slice(0, all ? undefined : 6).map((x) => <Row key={x.date}><T>{shortDate(x.date)}</T><T b style={{ flex: 1, textAlign: 'right' }}>{weightText(x.kg, p.units, 10)}</T><Btn kind="text" label="Delete" onPress={() => update((o) => ({ ...o, weights: o.weights.filter((y) => y.date !== x.date) }))} /></Row>)}{list.length > 6 && !all && <Btn kind="text" label="Show all" onPress={() => setAll(true)} />}</Card>}
+      {list.length > 0 && <Card><Row><T s="head" style={{ flex: 1 }}>Weigh-ins</T><EditBtn on={editing} set={setEditing} what="weigh-ins" /></Row>{list.slice(0, all ? undefined : 6).map((x) => <Row key={x.date}><T>{shortDate(x.date)}</T><T b style={{ flex: 1, textAlign: 'right' }}>{weightText(x.kg, p.units, 10)}</T>{editing && <Btn kind="text" label="Delete" onPress={() => update((o) => ({ ...o, weights: o.weights.filter((y) => y.date !== x.date) }))} />}</Row>)}{list.length > 6 && !all && <Btn kind="text" label="Show all" onPress={() => setAll(true)} />}</Card>}
     </View>
   );
 }

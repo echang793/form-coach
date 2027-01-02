@@ -14,7 +14,7 @@ import { tr } from '../i18n';
 import { notify } from '../notify';
 import { newId, update, useStore } from '../store';
 import { Lesson } from './Lesson';
-import { Btn, Fit, C, Card, FONT, font, HipChart, Icon, IconBtn, Pick, Row, Scene, scrollToTop, StillView, T } from '../ui/kit';
+import { Btn, Fit, C, Card, FONT, font, HipChart, Icon, IconBtn, NavCard, NavRow, Pick, Row, Scene, scrollToTop, StillView, T } from '../ui/kit';
 import { LYING } from '../ui/moves';
 
 type Stage = { at: 'setup' } | { at: 'working' } | { at: 'problem'; title: string; fix: string } | { at: 'result'; id: string } | { at: 'sample'; a: Analysis };
@@ -79,15 +79,16 @@ export function Check({ form, setForm }: { form: FormId; setForm: (f: FormId) =>
   return (
     <View style={{ gap: 16 }}>
       <T s="title">Check my form</T>
-      <Pick options={ordered} value={[form]} onChange={([f]) => setForm(f)} />
-      {listed.length < FORM_LIST.length && <Btn kind="text" label="Show more exercises" onPress={() => setAll(true)} style={{ alignSelf: 'flex-start', marginTop: -10 }} />}
-      <Scene form={form} tint="sky" height={LYING.includes(form) ? 210 : 300} />
-      <Btn kind="line" label={`Learn the ${def.name.toLowerCase()}`} onPress={() => setLearn(true)} />
+      <Pick row={!all} options={ordered} value={[form]} onChange={([f]) => setForm(f)} end={listed.length < FORM_LIST.length && <Btn kind="line" label="Show more exercises" onPress={() => setAll(true)} style={{ minHeight: 46, paddingVertical: 8, paddingHorizontal: 18 }} />} />
+      <Scene form={form} tint="sky" height={LYING.includes(form) ? 190 : 250} />
       {learn && <Lesson id={form} onClose={() => setLearn(false)} />}
       <Card>{[def.filming, def.clip ?? 'One clip with at least three reps is enough. Keep it under a minute.'].map((t) => <Row key={t} style={{ alignItems: 'flex-start', justifyContent: 'flex-start' }}><View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: C.mint, alignItems: 'center', justifyContent: 'center' }}><Icon name="tick" color={C.good} size={17} w={3} /></View><T style={{ flex: 1, paddingTop: 3 }}>{t}</T></Row>)}</Card>
       {canAnalyze ? <View style={{ flexDirection: 'row', gap: 10 }}><Btn label="Choose video" onPress={() => run('library')} style={{ flex: 1 }} /><Btn kind="line" label="Record" onPress={() => run('camera')} /></View>
         : <T b>Checking a video needs the installed iPhone app. You can still look at a sample result here.</T>}
-      <Btn kind={canAnalyze ? 'text' : 'main'} label="See a sample result" onPress={sample} />
+      <NavCard>
+        <NavRow icon="play" tint="mint" label={`Learn the ${def.name.toLowerCase()}`} onPress={() => setLearn(true)} />
+        <NavRow icon="list" tint="lilac" label="See a sample result" onPress={sample} />
+      </NavCard>
       <T s="small" c={C.soft}>Your video is measured on this phone and never uploaded. The app keeps up to two pictures per clip and deletes its copy of the video. Videos in Photos stay there. Videos you record here are not saved.</T>
     </View>
   );
