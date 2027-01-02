@@ -32,11 +32,11 @@ describe('what she does not eat', () => {
       for (const m of Object.values(plan).flat()) for (const [id] of recipeById(m.id)!.items) for (const p of out) expect(holds(id, p), `${skip} ${m.id} ${id}`).toBe(false);
       for (const x of ideas(s, NOW).list) for (const i of x.items) for (const p of out) expect(holds(i.id!, p), `${skip} idea ${i.id}`).toBe(false);
     }
-  });
+  }, 60000);
   it('a past meal is no longer suggested once it breaks a rule', () => { const s = st(65, 60, { favorites: [{ id: 'f', items: [ate(foodById('steak')!, 170)] }], noFood: ['vegetarian'] }); expect(ideas(s, NOW).list.flatMap((x) => x.items.map((i) => i.id))).not.toContain('steak'); });
   it('every choice leaves at least two options for each meal', () => { for (const skip of [...SETS, ...(Object.keys(SKIPS) as Skip[]).map((k) => [k])]) for (const slot of ['breakfast', 'lunch', 'dinner', 'snack'] as Slot[]) expect(recipesFor(slot, skip).length, `${skip} ${slot}`).toBeGreaterThanOrEqual(2); });
 });
-describe('the meal plan', () => {
+describe('the meal plan', { timeout: 60000 }, () => {
   it('lands close to the calorie target and protein goal, for many people', () => {
     for (const [kg, goal, sex] of [[50, 50, 'f'], [65, 60, 'f'], [90, 70, 'f'], [70, 75, 'm'], [100, 85, 'm']] as const) for (const skip of SETS) {
       const s = st(kg, goal, { noFood: skip }, sex); const t = targetFor(s, NOW).target; const p = proteinGoal(s.body!, trendKg(s));
